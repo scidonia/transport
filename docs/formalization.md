@@ -369,3 +369,10 @@ the context-morphism step under a binder.
 These theorems cover the old parameter-only `roll` convention and the
 full-argument `HasTypeDep.rollDep` convention separately; unifying the two
 judgments and adding conversion/subject reduction remain open.
+
+## Head-step subject reduction
+
+`Transport/Mltt/Step.lean` adds a head-step relation (`beta`, fixed-domain
+`piB`, `lam`, function-position `app`) and proves typing preservation on
+`Simple`.  Argument-position reduction and domain-changing `pi` are excluded;
+the latter is formally refuted in `docs/step-boundary.md`.
