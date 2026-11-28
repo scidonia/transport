@@ -38,3 +38,4 @@ import Transport.Mltt.CaseMotiveCtxWk
 import Transport.Mltt.HasTypeRenameGeneral
 import Transport.Mltt.CtxMapExtend
 import Transport.Mltt.HasTypeDepRename
+import Transport.Mltt.BranchPiSubst
