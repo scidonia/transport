@@ -9,16 +9,20 @@ case rule for an arbitrary constructor telescope.
 
 The branch is a Π-telescope over the constructor's argument telescope
 `Δ_i = (ctor.paramTys, ctor.recArgs)`, instantiated at the data parameters,
-and the branch value is the matching λ-telescope.  The branch is typed in
-`Γ`, not in an extended branch context, so a renaming of the case term
-renames it with the outer renaming.  The branch result is the motive at the
-constructor's result indices and the `roll` term, the non-recursive case
+and the branch value is the matching λ-telescope.  The telescope is read at
+the depths of its own binders: the entry at position `j` sees the data
+parameters shifted to depth `j` and the `j` earlier arguments as binders, and
+the tail is read at depth `L = paramTys.length + recArgs.length`.  The branch
+is typed in `Γ`, not in an extended branch context, so a renaming of the case
+term renames it with the outer renaming.  The branch result is the motive at
+the constructor's result indices and the `roll` term, the non-recursive case
 branch `Π Δ_i. P u_i (c_i Δ_i)`.
 
 The relation is separate from `HasType` so the existing Eq weakening and beta
 proofs keep their current induction.  `ofHasType` embeds the old judgment;
-`caseDep` adds the dependent case.  The next stage is weakening/substitution
-for `HasTypeDep`.
+`caseDep` adds the dependent case.  Renaming is proved in
+`Transport.Mltt.HasTypeDepRename`, under the telescope-ordering invariant
+`EnvBranchOrdered` that the depth-aware reading needs.
 -/
 
 namespace Transport.Mltt.Dependent
@@ -28,36 +32,73 @@ open Transport.Mltt
 /-- The constructor arguments as branch variables, in binding order. -/
 def branchVars (n : Nat) : List Tm := (List.range n).reverse.map Tm.var
 
-/-- The branch telescope of a constructor at data parameters `params`.
-The constructor parameter types are instantiated at `params`; a recursive
-field is an `ind I` whose parameter arguments are `params` and whose index
-arguments are the constructor's recursive index arguments. -/
+/-- The constructor arguments as a raw telescope: the data parameters are the
+variables `0 … P-1`, and a recursive field contributes the family applied to
+those parameters and its own recursive index arguments.  This is the depth-0
+image of the constructor argument types; `branchTys` reads each entry at the
+depth of its own binder. -/
+def branchRawTys (I P : Nat) (ctor : CtorSig) : List Tm :=
+  ctor.paramTys ++
+    ctor.recArgs.map (fun idxs =>
+      .ind I (List.map Tm.var (List.range P) ++ idxs))
+
+/-- The substitution that reads a raw constructor-argument type at telescope
+depth `j`: the data parameters moved to depth `j`, and the `j` earlier
+arguments as their binders. -/
+def branchDepthSub (params : List Tm) (j : Nat) : List Tm :=
+  params.map (Tm.shift j 0) ++ branchVars j
+
+/-- A raw constructor-argument type read at telescope depth `j`. -/
+def branchEntry (params : List Tm) (j : Nat) (T : Tm) : Tm :=
+  substMany (branchDepthSub params j) T
+
+/-- The raw telescope read at the depths of its binders. -/
+def branchTysAux (params : List Tm) : Nat → List Tm → List Tm
+  | _, [] => []
+  | j, T :: Ts => branchEntry params j T :: branchTysAux params (j + 1) Ts
+
+/-- The constructor argument types of the branch telescope, in binding order.
+The entry at position `j` is read at depth `j`, so it mentions the data
+parameters and only the `j` earlier constructor arguments. -/
 def branchTys (I : Nat) (ctor : CtorSig) (params : List Tm) : List Tm :=
-  ctor.paramTys.map (substMany params) ++
-  ctor.recArgs.map (fun idxs => .ind I (params ++ idxs.map (substMany params)))
+  branchTysAux params 0 (branchRawTys I params.length ctor)
 
-/-- The branch result type: the motive at the constructor's result indices
-and at the `roll` term built from the data parameters and the branch
-variables. -/
+/-- The branch result type, read at telescope depth
+`L = ctor.paramTys.length + ctor.recArgs.length`: the motive at the
+constructor's result indices and at the `roll` term.  The motive's context
+variables are moved to the telescope depth by `Tm.shift L (n + 1)`, where `n`
+is the constructor's result-index count. -/
 def branchTy (I c : Nat) (ctor : CtorSig) (params : List Tm) (C : Tm) : Tm :=
-  let branchLen := ctor.paramTys.length + ctor.recArgs.length
-  let branchArgs := params ++ branchVars branchLen
+  let L := ctor.paramTys.length + ctor.recArgs.length
+  let ys := params.map (Tm.shift L 0) ++ branchVars L
   substMany
-    ([.roll I c branchArgs]
-      ++ (ctor.indices.map (substMany branchArgs)).reverse)
-    C
+    ([.roll I c ys] ++ (ctor.indices.map (substMany ys)).reverse)
+    (Tm.shift L (ctor.indices.length + 1) C)
 
-/-- The branch type as a Π-telescope over the constructor arguments.  `foldr`
-makes the first entry of `branchTys` the outermost binder, so the last entry
-— the type of the argument that `branchTy` names `var 0`, see `branchVars` —
-is the innermost binder. -/
+/-- The branch type as a Π-telescope over the constructor arguments, with the
+entries read at their binder depths.  The first raw entry is the outermost
+binder, so the last entry — the type of the argument that `branchTy` names
+`var 0`, see `branchVars` — is the innermost binder. -/
+def branchPiAux (I c : Nat) (ctor : CtorSig) (params : List Tm) :
+    Nat → List Tm → Tm → Tm
+  | _, [], C => branchTy I c ctor params C
+  | j, T :: Ts, C =>
+      .pi (branchEntry params j T) (branchPiAux I c ctor params (j + 1) Ts C)
+
+/-- The branch type as a Π-telescope over the constructor arguments. -/
 def branchPi (I c : Nat) (ctor : CtorSig) (params : List Tm) (C : Tm) : Tm :=
-  (branchTys I ctor params).foldr (fun A B => .pi A B) (branchTy I c ctor params C)
+  branchPiAux I c ctor params 0 (branchRawTys I params.length ctor) C
 
 /-- The branch value as a λ-telescope over the constructor arguments, with the
-same binder order as `branchPi`. -/
+same binder types and order as `branchPi`. -/
+def branchLamAux (params : List Tm) : Nat → List Tm → Tm → Tm
+  | _, [], br => br
+  | j, T :: Ts, br =>
+      .lam (branchEntry params j T) (branchLamAux params (j + 1) Ts br)
+
+/-- The branch value as a λ-telescope over the constructor arguments. -/
 def branchLam (I : Nat) (ctor : CtorSig) (params : List Tm) (br : Tm) : Tm :=
-  (branchTys I ctor params).foldr (fun A t => .lam A t) br
+  branchLamAux params 0 (branchRawTys I params.length ctor) br
 
 /-- Typing with dependent elimination. -/
 inductive HasTypeDep (env : Env) : Ctx → Tm → Tm → Prop
@@ -166,8 +207,10 @@ theorem unit_caseDep :
             subst hctor
             simp [Tm.branch] at hbr
             subst hbr
-            simpa [branchLam, branchPi, branchTys, branchTy, branchVars, substMany,
-              Tm.subst, Unit_sig]
+            simpa [branchLam, branchLamAux, branchPi, branchPiAux, branchRawTys,
+              branchTys, branchTysAux, branchTy, branchVars, branchEntry,
+              branchDepthSub, substMany, Tm.subst, Tm.shift, Tm.rename,
+              Tm.shiftSub, Unit_sig]
               using (HasTypeDep.ofHasType
                 (HasType.lam (env := [Unit_sig]) [] (.sort 1) (.sort 0) (.sort 1) 2
                   (HasType.sort [] 1)

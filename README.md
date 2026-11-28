@@ -77,6 +77,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | context insertion and case-motive placement | `Ctx.insertAt`, `ctxExtendMany_insert`, `caseMotiveCtx_insert` |
 | case-motive context weakening | `caseMotiveCtx_wk_insert` |
 | general old-judgment renaming | `hasType_rename_general`, `EnvIndexArity` |
+| dependent case renaming with branch telescopes | `hasTypeDep_rename_general`, `EnvBranchOrdered` |
 | typed context morphism extension | `CtxMap.extend` |
 | typed context morphism | `Transport.Mltt.Scoped.CtxMap`, `CtxMap.id` |
 | well-formed typing invariant | `Transport.Mltt.HasTypeWF`, `WellFormedEnvFull`, `WellScopedCtx` |

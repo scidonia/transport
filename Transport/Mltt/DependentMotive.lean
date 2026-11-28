@@ -95,8 +95,10 @@ theorem unit_caseDep_motive
                           (by simp [ctxLookup, Tm.shift, Tm.rename])
                     | succ i => simp [P_sig] at ha)
                   (by intro i r idxs _ hidx; simp [P_sig] at hidx))
-            simpa [branchLam, branchPi, branchTys, branchTy, branchVars, substMany,
-              Tm.subst, Unit_sig, P_sig, C_motive, pval]
+            simpa [branchLam, branchLamAux, branchPi, branchPiAux, branchRawTys,
+              branchTys, branchTysAux, branchTy, branchVars, branchEntry,
+              branchDepthSub, substMany, Tm.subst, Tm.shift, Tm.rename,
+              Tm.shiftSub, Unit_sig, P_sig, C_motive, pval]
               using (HasTypeDep.ofHasType
                 (HasType.lam (env := [P_sig, Unit_sig]) [] (.sort 1)
                   (pval (.var 0)) (.ind 0 [.roll 1 0 [.var 0]]) 2
