@@ -61,3 +61,23 @@ goal     : HasTypeDep ... (rename ρ br) ...
 
 The old `HasType` general renaming (committed) is unaffected; the obstruction
 is only `HasTypeDep.caseDep` with non-nullary constructors.
+
+
+## Chosen design
+
+Use a **branch telescope abstraction**:
+
+```text
+branchTys I ctor params : List Tm
+branchPi  I c ctor params C =
+  branchTys.foldr pi (branchTy I c ctor params C)
+branchLam I ctor params br =
+  branchTys.foldr lam br
+```
+
+`caseDep` types the branch at `branchPi`, not in `branchCtx`.  The branch is a
+lambda telescope, so the constructor-telescope variables are bound and
+`Tm.rename` uses `upRenN` automatically; no per-branch arity metadata is
+needed.
+
+This replaces the false branch-context-only rule.
