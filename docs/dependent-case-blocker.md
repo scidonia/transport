@@ -81,3 +81,31 @@ lambda telescope, so the constructor-telescope variables are bound and
 needed.
 
 This replaces the false branch-context-only rule.
+
+
+## Depth-aware telescope correction
+
+A lambda branch is necessary but not sufficient.  The naive
+
+```text
+branchPi I c ctor params C =
+  branchTys.foldr pi (branchTy ... C)
+```
+
+is depth-wrong: `branchTys`/`branchTy` apply `substMany params` at depth 0,
+while `Tm.rename` lifts telescope entry `j` with `upRenN j ρ`.  A
+data-parameter reference then shifts on one side only.
+
+The telescope must be built depth-aware:
+
+- entry `j` substitutes
+  `(params.map (Tm.shift j 0)) ++ branchVars j` into the `j`-th raw type;
+- the branch tail at depth `L` substitutes the same way and uses
+  `Tm.shift L (n+1) C` for the motive;
+- signatures need a telescope-ordering invariant: an argument type at position
+  `j` is scoped by `P + j` and may not reference a later constructor argument.
+  `WellFormedSigFull` alone does not imply this.
+
+Without this, the branch-IH proof needs a false type identity even though the
+case rule itself is well-typed.  The protocol is not to add that false identity
+as a hypothesis, but to fix `branchTys`/`branchTy`.
