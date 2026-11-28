@@ -297,3 +297,26 @@ and the `NatDep`/`VecDep`/`FinDep`/`EqDep` signatures.
 
 Remaining for full substitution: the general old-judgment substitution theorem
 and branch-telescope substitution lemmas; these are in progress.
+
+## Resolved: general old-judgment substitution
+
+`hasType_subst_general` is proved in
+`Transport/Mltt/HasTypeSubstGeneral.lean`:
+
+```text
+WellFormedEnv env
+EnvIndexArity env
+CtxMap env σ Γ Δ
+HasType env Γ t A
+--------------------------------
+HasType env Δ (t[σ]) (A[σ])
+```
+
+It covers `var`, `sort`, `pi`, `lam`, `app`, `ind`, `roll`, and `case`, with
+no extra hypothesis on the context morphism.  `pi`/`lam` use `CtxMap.extend`;
+`case` extends the morphism through `caseMotiveCtx`; `roll` keeps the old
+parameter-only convention and uses the scoped signature lemmas.
+
+The next theorem is `HasTypeDep` substitution over the depth-aware branch
+telescope, using `branchPi_subst` and the full-argument signature substitution
+lemmas.
