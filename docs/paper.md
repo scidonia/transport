@@ -414,3 +414,24 @@ theorem Transport.BetaInstance.transport {env Γ t A}
     (h : HasType env Γ t A) (hs : Mltt.Subst.Simple t) :
     HasType env Γ (beta t) A
 ```
+
+### Dependent case and the branch telescope
+
+A dependent case branch is a **λ-telescope** over the constructor arguments,
+typed at a Π-telescope.  The telescope is depth-aware: the entry at position
+`j` is read with the data parameters shifted by `j` and the earlier constructor
+arguments as binders; the motive at the tail is shifted to telescope depth.
+The signature must satisfy
+
+```text
+BranchRawScoped P rawArgs 0
+```
+
+meaning that the argument type at position `j` mentions only the data
+parameters and the `j` earlier constructor arguments.  `WellFormedSigFull`
+alone does not imply this.
+
+`hasTypeDep_rename_general` is proved under this ordering condition and
+`EnvIndexArity`.  The earlier open rule that typed branches in the outer
+context (with free telescope variables) is false for renaming; it was replaced,
+not assumed.
