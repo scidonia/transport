@@ -274,3 +274,26 @@ relation.  The next concrete step is the typed `VecDep.cons` through
   signatures and their gates are checked.
 - No conversion, subject reduction, progress, SN, confluence, canonicity,
   decidability, CwF, initiality, or dependent supercompiler is claimed.
+
+## Resolved: dependent case renaming
+
+`hasTypeDep_rename_general` is proved in
+`Transport/Mltt/HasTypeDepRename.lean` under
+
+```text
+WellFormedEnv env
+WellFormedEnvFull env
+EnvIndexArity env
+EnvBranchOrdered env
+Wk ρ Γ Δ
+```
+
+The branch telescope is depth-aware (`branchRawTys`, `branchDepthSub`,
+`branchEntry`, `branchTys`, `branchTy`), and `caseDep` types branches at
+`branchPi` with `branchLam` values.  `EnvBranchOrdered` is the additional
+signature condition: the raw argument type at position `j` may mention only the
+data parameters and earlier constructor arguments.  It is proved for `Unit_sig`
+and the `NatDep`/`VecDep`/`FinDep`/`EqDep` signatures.
+
+Remaining for full substitution: the general old-judgment substitution theorem
+and branch-telescope substitution lemmas; these are in progress.
