@@ -346,3 +346,26 @@ derivation and still fail to compose under substitution.
 The paper plan explains why the last row is not a missing lemma: the semantic
 regime needs either univalence or a logical relation, and neither is derivable
 from the metatheory that is present.
+
+## Full-core renaming and substitution
+
+The old indexed judgment and the dependent judgment now have general
+renaming/substitution theorems:
+
+| theorem | file |
+| --- | --- |
+| `hasType_rename_general` | `HasTypeRenameGeneral.lean` |
+| `hasType_subst_general` | `HasTypeSubstGeneral.lean` |
+| `hasTypeDep_rename_general` | `HasTypeDepRename.lean` |
+| `hasTypeDep_subst_general` | `HasTypeDepSubst.lean` |
+| `branchPi_subst` / `branchTy_subst` | `BranchPiSubst.lean` |
+
+The dependent case uses a depth-aware branch telescope (`branchPi`,
+`branchLam`).  Its extra signature conditions are `EnvIndexArity` (constructor
+result-index count) and `EnvBranchOrdered` (raw argument types may mention only
+data parameters and earlier constructor arguments).  `CtxMap.extend` supplies
+the context-morphism step under a binder.
+
+These theorems cover the old parameter-only `roll` convention and the
+full-argument `HasTypeDep.rollDep` convention separately; unifying the two
+judgments and adding conversion/subject reduction remain open.
