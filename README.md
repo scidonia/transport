@@ -43,6 +43,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | `Eq` `J` eliminator typechecks | `Transport.Mltt.J_has_type_proof` |
 | dependent case for constructor telescopes (separate relation) | `Transport.Mltt.Dependent.HasTypeDep.caseDep` |
 | dependent case with a constructor parameter | `Transport.Mltt.Dependent.unit_caseDep` |
+| branch telescope abstraction for dependent case | `branchPi`, `branchLam` |
 | result-index substitution in dependent constructors | `Transport.Mltt.Dependent.HasTypeDep.rollDep` |
 | dependent case with a dependent motive | `Transport.Mltt.Dependent.Motive.unit_caseDep_motive` |
 | labelled reverse fold with a step-indexed bisimulation | `Transport.Certified.FoldCert`, `reverseFold`, `residual_sound` |

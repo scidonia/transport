@@ -49,11 +49,11 @@ goal     : HasTypeDep ... (rename ρ br) ...
 ## Fixes
 
 1. **Rule change (principled).**  Type the branch under
-   `branchCtx Γ I ctor params`, or represent it as a telescope abstraction over
+   the old `branchCtx Γ I ctor params`, or represent it as a telescope abstraction over
    the constructor arguments, so branch renaming uses the matching
    `upRenN branchLen ρ` and `Wk` lifts structurally.
 2. **Nullary restriction (fallback).**  Require all constructors to have
-   `paramTys = []` and `recArgs = []`; then `branchCtx Γ = Γ` and
+   `paramTys = []` and `recArgs = []`; then the old `branchCtx Γ = Γ` and
    `branchLen = 0`.  This is a fragment, not the dependent case.
 3. **Telescope contexts.**  Carry branch telescope length in the syntax so
    `Tm.rename` can rename branch `c` by its own depth.  This is the same

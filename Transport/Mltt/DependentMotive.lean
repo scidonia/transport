@@ -5,7 +5,8 @@ import Transport.Mltt.Dependent
 
 `P : Unit -> Type`, with a constructor `p (A : sort 1) : P (Unit.c A)`.
 The case below eliminates a `Unit` value at the motive `P scrut`; the branch
-is `p A` in the branch telescope `[A : sort 1]`.
+is `λ (A : sort 1). p A`, a telescope abstraction over the constructor
+argument.
 
 The environment gate is a hypothesis, so the example isolates the motive and
 branch construction from the positivity computation.
@@ -59,11 +60,12 @@ theorem unit_caseDep_motive
       (caseMotiveCtx [] 1 Unit_sig (List.take Unit_sig.params.length ([] : List Tm)))
       C_motive (.sort 1)) :
     HasTypeDep [P_sig, Unit_sig] []
-      (.case 1 0 unitVal1 C_motive [pval (.var 0)])
+      (.case 1 0 unitVal1 C_motive
+        [branchLam 1 (Unit_sig.ctors[0]) [] (pval (.var 0))])
       (.ind 0 [unitVal1]) := by
   simpa [C_motive, substMany, Tm.subst, unitVal1] using
     (HasTypeDep.caseDep [] 1 0 Unit_sig unitVal1 C_motive
-      [pval (.var 0)] 1 []
+      [branchLam 1 (Unit_sig.ctors[0]) [] (pval (.var 0))] 1 []
       hlookU rfl rfl hscrut hmotive rfl
       (by
         intro c ctor br hctor hbr
@@ -73,15 +75,33 @@ theorem unit_caseDep_motive
             subst hctor
             simp [Tm.branch] at hbr
             subst hbr
-            simpa [branchCtx, branchTys, branchTy, branchVars, ctxExtendMany, ctxExtend,
-              substMany, Tm.subst, Unit_sig, P_sig, C_motive, pval, unitVal1]
-              using (pval_hasType (Γ := [.sort 1])
-                  (a := .var 0)
+            have hpval : HasType [P_sig, Unit_sig] [.sort 1] (pval (.var 0))
+                (.ind 0 [.roll 1 0 [.var 0]]) := by
+              have hlen : ([.var 0] : List Tm).length
+                  = P_sig.params.length + P_sig.ctors[0].paramTys.length
+                    + P_sig.ctors[0].recArgs.length := by simp [P_sig]
+              simpa [P_sig, pval, substParams, substMany, Tm.subst] using
+                (HasType.roll [.sort 1] 0 P_sig 0 (P_sig.ctors[0]) [.var 0]
+                  hlookP rfl hlen
+                  (by intro i a A ha _; simp [P_sig] at ha)
                   (by
-                    simpa [Tm.shift, Tm.rename] using
-                      (HasType.var [.sort 1] 0 (.sort 1)
-                        (by simp [ctxLookup, Tm.shift, Tm.rename])))
-                  hlookP)
+                    intro i a A ha hA
+                    cases i with
+                    | zero =>
+                        simp [P_sig, substMany, Tm.subst] at ha hA
+                        subst a
+                        subst A
+                        exact HasType.var [.sort 1] 0 (.sort 1)
+                          (by simp [ctxLookup, Tm.shift, Tm.rename])
+                    | succ i => simp [P_sig] at ha)
+                  (by intro i r idxs _ hidx; simp [P_sig] at hidx))
+            simpa [branchLam, branchPi, branchTys, branchTy, branchVars, substMany,
+              Tm.subst, Unit_sig, P_sig, C_motive, pval]
+              using (HasTypeDep.ofHasType
+                (HasType.lam (env := [P_sig, Unit_sig]) [] (.sort 1)
+                  (pval (.var 0)) (.ind 0 [.roll 1 0 [.var 0]]) 2
+                  (HasType.sort [] 1)
+                  hpval))
         | succ c =>
             simp [Unit_sig, lookupCtor, lookup] at hctor))
 

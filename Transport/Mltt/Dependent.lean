@@ -7,11 +7,13 @@ The core `HasType.case` only eliminates nullary constructors: it requires
 `ctor.paramTys = []` and `ctor.recArgs = []`.  This file adds the dependent
 case rule for an arbitrary constructor telescope.
 
-The branch context is the constructor's argument telescope
-`Δ_i = (ctor.paramTys, ctor.recArgs)`, instantiated at the data parameters.
-The branch result is the motive at the constructor's result indices and the
-`roll` term, exactly the non-recursive case branch
-`Π Δ_i. P u_i (c_i Δ_i)`.
+The branch is a Π-telescope over the constructor's argument telescope
+`Δ_i = (ctor.paramTys, ctor.recArgs)`, instantiated at the data parameters,
+and the branch value is the matching λ-telescope.  The branch is typed in
+`Γ`, not in an extended branch context, so a renaming of the case term
+renames it with the outer renaming.  The branch result is the motive at the
+constructor's result indices and the `roll` term, the non-recursive case
+branch `Π Δ_i. P u_i (c_i Δ_i)`.
 
 The relation is separate from `HasType` so the existing Eq weakening and beta
 proofs keep their current induction.  `ofHasType` embeds the old judgment;
@@ -34,10 +36,6 @@ def branchTys (I : Nat) (ctor : CtorSig) (params : List Tm) : List Tm :=
   ctor.paramTys.map (substMany params) ++
   ctor.recArgs.map (fun idxs => .ind I (params ++ idxs.map (substMany params)))
 
-/-- The branch context: the constructor telescope under `Γ`. -/
-def branchCtx (Γ : Ctx) (I : Nat) (ctor : CtorSig) (params : List Tm) : Ctx :=
-  ctxExtendMany Γ (branchTys I ctor params)
-
 /-- The branch result type: the motive at the constructor's result indices
 and at the `roll` term built from the data parameters and the branch
 variables. -/
@@ -48,6 +46,18 @@ def branchTy (I c : Nat) (ctor : CtorSig) (params : List Tm) (C : Tm) : Tm :=
     ([.roll I c branchArgs]
       ++ (ctor.indices.map (substMany branchArgs)).reverse)
     C
+
+/-- The branch type as a Π-telescope over the constructor arguments.  `foldr`
+makes the first entry of `branchTys` the outermost binder, so the last entry
+— the type of the argument that `branchTy` names `var 0`, see `branchVars` —
+is the innermost binder. -/
+def branchPi (I c : Nat) (ctor : CtorSig) (params : List Tm) (C : Tm) : Tm :=
+  (branchTys I ctor params).foldr (fun A B => .pi A B) (branchTy I c ctor params C)
+
+/-- The branch value as a λ-telescope over the constructor arguments, with the
+same binder order as `branchPi`. -/
+def branchLam (I : Nat) (ctor : CtorSig) (params : List Tm) (br : Tm) : Tm :=
+  (branchTys I ctor params).foldr (fun A t => .lam A t) br
 
 /-- Typing with dependent elimination. -/
 inductive HasTypeDep (env : Env) : Ctx → Tm → Tm → Prop
@@ -85,8 +95,8 @@ inductive HasTypeDep (env : Env) : Ctx → Tm → Tm → Prop
       (∀ (c : Nat) (ctor : CtorSig) (br : Tm),
         lookupCtor sig c = some ctor →
         Tm.branch brs c = some br →
-        HasTypeDep env (branchCtx Γ I ctor (args.take sig.params.length)) br
-          (branchTy I c ctor (args.take sig.params.length) C)) →
+        HasTypeDep env Γ br
+          (branchPi I c ctor (args.take sig.params.length) C)) →
       HasTypeDep env Γ (.case I n scrut C brs)
         (substMany ([scrut] ++ (args.drop sig.params.length).reverse) C)
 
@@ -94,8 +104,9 @@ inductive HasTypeDep (env : Env) : Ctx → Tm → Tm → Prop
 /-! ## A dependent case with a constructor parameter
 
 `Unit_sig` has one constructor `c (A : sort 1) : Unit`.  The case below
-eliminates it at the constant motive `sort 1`; the branch is a term in the
-branch context `[A : sort 1]`.
+eliminates it at the constant motive `sort 1`; the branch is
+`λ (A : sort 1). sort 0`, a telescope abstraction over the constructor
+argument, typed at `Π (A : sort 1). sort 1`.
 -/
 
 def Unit_sig : IndSig where
@@ -132,13 +143,15 @@ theorem unitVal_hasType : HasType [Unit_sig] [] unitVal (.ind 0 []) := by
 
 theorem unit_caseDep :
     HasTypeDep [Unit_sig] []
-      (.case 0 0 unitVal (.sort 1) [.sort 0]) (.sort 1) := by
+      (.case 0 0 unitVal (.sort 1)
+        [branchLam 0 (Unit_sig.ctors[0]) [] (.sort 0)]) (.sort 1) := by
   have hpos : strictlyPositive 0 Unit_sig = true := by
     simp [strictlyPositive, occursInd, occursIndFuel, Tm.size, Unit_sig]
   have hlook : lookupIndStrict [Unit_sig] 0 = some Unit_sig := by
     simp [lookupIndStrict, lookupInd, lookup, hpos]
   simpa [substMany, Tm.subst, Unit_sig] using
-    (HasTypeDep.caseDep [] 0 0 Unit_sig unitVal (.sort 1) [.sort 0] 2 []
+    (HasTypeDep.caseDep [] 0 0 Unit_sig unitVal (.sort 1)
+      [branchLam 0 (Unit_sig.ctors[0]) [] (.sort 0)] 2 []
       hlook rfl rfl
       (HasTypeDep.ofHasType unitVal_hasType)
       (HasTypeDep.ofHasType (HasType.sort (env := [Unit_sig])
@@ -153,9 +166,12 @@ theorem unit_caseDep :
             subst hctor
             simp [Tm.branch] at hbr
             subst hbr
-            simpa [branchCtx, branchTys, branchTy, branchVars, ctxExtendMany, ctxExtend,
-              substMany, Tm.subst, Unit_sig]
-              using (HasTypeDep.ofHasType (HasType.sort [.sort 1] 0))
+            simpa [branchLam, branchPi, branchTys, branchTy, branchVars, substMany,
+              Tm.subst, Unit_sig]
+              using (HasTypeDep.ofHasType
+                (HasType.lam (env := [Unit_sig]) [] (.sort 1) (.sort 0) (.sort 1) 2
+                  (HasType.sort [] 1)
+                  (HasType.sort [.sort 1] 0)))
         | succ c =>
             simp [Unit_sig, lookupCtor, lookup] at hctor))
 
