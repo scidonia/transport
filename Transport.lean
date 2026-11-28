@@ -40,3 +40,4 @@ import Transport.Mltt.CtxMapExtend
 import Transport.Mltt.HasTypeDepRename
 import Transport.Mltt.BranchPiSubst
 import Transport.Mltt.HasTypeSubstGeneral
+import Transport.Mltt.HasTypeDepSubst
