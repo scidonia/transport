@@ -385,3 +385,10 @@ claim is made.
 `Transport/Mltt/StepSubst.lean` proves `Step` and `StepStar` stable under
 substitution on `Simple` terms.  This is the commutation needed for
 argument-position reduction once a conversion-aware typing judgment exists.
+
+`Transport/Mltt/StepConv.lean` adds the conversion-aware architecture:
+`StepConv` (`Step` plus argument-position reduction), `ConvFull` as its
+equivalence closure, `HasTypeConv` (typing with a conversion and application
+rule), and `stepConv_hasType_conv` with the substitution congruence `hsub`
+carried as an explicit hypothesis.  This isolates the remaining appArg
+obligation instead of assuming it away.
