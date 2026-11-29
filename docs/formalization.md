@@ -376,3 +376,8 @@ judgments and adding conversion/subject reduction remain open.
 `piB`, `lam`, function-position `app`) and proves typing preservation on
 `Simple`.  Argument-position reduction and domain-changing `pi` are excluded;
 the latter is formally refuted in `docs/step-boundary.md`.
+
+`Transport/Mltt/Conv.lean` closes the head-step relation reflexively/transitively
+(`StepStar`) and defines `Conv` as the equivalence closure.  `StepStar` preserves
+typing on `Simple`; `Conv` is an equivalence relation.  No typing-up-to-conversion
+claim is made.
