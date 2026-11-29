@@ -100,3 +100,21 @@ stepConv_hasType_conv_closed :
 
 The former `hsub` hypothesis is proved as `stepConv_subst0` via the
 beta-preimage.  No extra π-domain conversion rule is required.
+
+## Dependent computation order
+
+J is built from `case`; the first dependent computation step is therefore the
+**nullary case-iota**:
+
+```text
+case I n (roll I c args) C brs  ->  brs[c]
+```
+
+For a nullary constructor the result type is syntactically the case type after
+the argument rewrite; no conversion is needed.  The general constructor iota
+needs branch-telescope application typing; the J/refl instance needs a context
+morphism instantiating the `J` telescope; case/scrutinee congruence needs a
+list-general motive-substitution conversion.
+
+Order: nullary iota, then the J-refl instance, then conversion-aware case
+congruence.  Do not claim general `HasTypeDep` subject reduction yet.
