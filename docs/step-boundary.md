@@ -51,3 +51,29 @@ not a restatement of `beta_preserves_hasType`.
 Add `appArg` only after a conversion-aware typing judgment or a
 "subject reduction up to conversion" statement.  Do not add same-type
 subject reduction for `appArg` or `pi`; both are false in the current calculus.
+
+## The appArg/conversion circularity
+
+Adding `appArg`
+
+```text
+u -> u'  =>  f u -> f u'
+```
+
+to a conversion-aware subject-reduction theorem needs both:
+
+```text
+HasTypeConv env Γ u' A'  and  Conv A A'  ->  u' usable at A
+Conv (subst0 u B) (subst0 u' B)
+```
+
+The second is conversion congruence under substituting an argument into a
+fixed type family `B`.  It cannot be derived from the current `Step` closure:
+`Step` has no argument-position rule, and `step_subst` substitutes variables
+*inside* `u`, not a term into `B`.
+
+So `appArg`, `Conv` congruence under `subst0`, and a conversion-aware typing
+judgment must be designed together.  Adding `appArg` alone is circular.
+
+Current committed boundary: head `Step`, `StepStar`, `Conv`, and
+`step_subst`/`stepStar_subst`; no `appArg`, no `HasTypeConv` theorem yet.
