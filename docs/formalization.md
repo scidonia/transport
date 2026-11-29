@@ -392,3 +392,9 @@ equivalence closure, `HasTypeConv` (typing with a conversion and application
 rule), and `stepConv_hasType_conv` with the substitution congruence `hsub`
 carried as an explicit hypothesis.  This isolates the remaining appArg
 obligation instead of assuming it away.
+
+`Transport/Mltt/BranchApply.lean` defines left-to-right telescope application
+and proves `branchApply_hasType`.  The argument at position `i` is typed at
+`substMany (args.take i).reverse A`, and the result is
+`substMany args.reverse (branchTy …)`; the literal uninstantiated forms are
+false for dependent constructor arguments.
