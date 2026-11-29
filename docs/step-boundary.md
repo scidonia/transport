@@ -68,15 +68,17 @@ Conv (subst0 u B) (subst0 u' B)
 ```
 
 The second is conversion congruence under substituting an argument into a
-fixed type family `B`.  It cannot be derived from the current `Step` closure:
-`Step` has no argument-position rule, and `step_subst` substitutes variables
-*inside* `u`, not a term into `B`.
+fixed type family `B`.  It is discharged by a **beta-preimage** argument:
 
-So `appArg`, `Conv` congruence under `subst0`, and a conversion-aware typing
-judgment must be designed together.  Adding `appArg` alone is circular.
+```text
+app (lam (sort 0) B) u   ->beta  subst0 u B
+app (lam (sort 0) B) u   ->appArg app (lam (sort 0) B) u'
+app (lam (sort 0) B) u'  ->beta  subst0 u' B
+```
 
-Current committed boundary: head `Step`, `StepStar`, `Conv`, and
-`step_subst`/`stepStar_subst`; no `appArg`, no `HasTypeConv` theorem yet.
+and `ConvFull` is symmetric/transitive.  No induction on `B` and no π-domain
+rule is needed.  This proves `stepConv_subst0` and hence the closed
+`stepConv_hasType_conv_closed`.
 
 ## Conversion-aware architecture
 
@@ -88,15 +90,13 @@ ConvFull   = equivalence closure of StepConv
 HasTypeConv = HasType | conversion | application
 ```
 
-Subject reduction up to conversion is proved with one explicit hypothesis:
+Subject reduction up to conversion is closed:
 
 ```text
-hsub : StepConv u u' ->
-  ConvFull (subst0 u B) (subst0 u' B)
+stepConv_hasType_conv_closed :
+  StepConv t t' -> Simple t -> HasType env Γ t A ->
+  ∃ A', HasTypeConv env Γ t' A' ∧ ConvFull A A'
 ```
 
-This is the only remaining obligation for `appArg`; it is not assumed inside
-the subject-reduction theorem, and it is not derivable from the current
-head-step closure.  Future work is to prove `hsub` (conversion congruence
-under substituting an argument into a fixed type family) or redefine
-`HasTypeConv` so it is not needed.
+The former `hsub` hypothesis is proved as `stepConv_subst0` via the
+beta-preimage.  No extra π-domain conversion rule is required.

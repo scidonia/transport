@@ -93,6 +93,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | step closure and conversion equivalence | `Transport.Mltt.StepStar`, `Conv` |
 | step substitution stability | `step_subst`, `stepStar_subst` |
 | conversion-aware appArg architecture | `StepConv`, `ConvFull`, `HasTypeConv`, `stepConv_hasType_conv` |
+| appArg subject reduction up to conversion | `stepConv_hasType_conv_closed`, `stepConv_subst0` |
 | transport theorem schema | `Transport.transport_theorem` |
 | general transport step and composition | `Transport.transport_along`, `Transport.transport_theorem_comp` |
 | general substitution coherence | `Transport.TransportData.Subst`, `Transport.transport_subst_typing`; example `identitySubst` |
