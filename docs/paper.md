@@ -435,3 +435,20 @@ alone does not imply this.
 `EnvIndexArity`.  The earlier open rule that typed branches in the outer
 context (with free telescope variables) is false for renaming; it was replaced,
 not assumed.
+
+### Computation boundary
+
+The mechanised computation layer now covers:
+
+- head-step subject reduction on the simple fragment;
+- `StepStar` and `Conv` as closure/equivalence;
+- `appArg` subject reduction up to conversion, via the beta-preimage;
+- nullary case-iota (`case` on a nullary `roll`);
+- the J/refl instance, obtained by instantiating the `J` telescope and applying
+  nullary iota.
+
+General constructor iota requires the branch telescope to be applied to the
+constructor arguments; the typing obligation is the branch `Pi` telescope
+applied to precisely the constructor argument types.  Case/scrutinee congruence
+then needs the list-general motive-substitution conversion.  These are the next
+computation layers, not consequences of the nullary rule.
