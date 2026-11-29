@@ -132,3 +132,11 @@ for a constructor with `paramTys = []` and `recArgs = []`.  The branch is
 directly the case result; no conversion is involved.  The Eq/`refl` instance is
 the non-vacuity witness.  General constructor iota, the J/refl instance, and
 case congruence remain open.
+
+## Resolved: J/refl instance
+
+`Transport/Mltt/JIota.lean` instantiates the `J` telescope with
+`p := refl (var 5) (var 4)`, proves the `CtxMap`, transports
+`J_has_type_proof`, and applies nullary case-iota to type the `d` branch at the
+same type.  This is the J/refl computation instance; the raw `jTerm` is not
+itself a redex because its scrutinee is a variable.
