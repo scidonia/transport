@@ -43,3 +43,4 @@ import Transport.Mltt.HasTypeSubstGeneral
 import Transport.Mltt.HasTypeDepSubst
 import Transport.Mltt.Step
 import Transport.Mltt.Conv
+import Transport.Mltt.StepSubst

@@ -91,6 +91,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | beta contraction preserves typing on the fragment | `Transport.Mltt.Beta.beta_preserves_hasType` |
 | head-step subject reduction on the simple fragment | `Transport.Mltt.step_preserves_hasType` |
 | step closure and conversion equivalence | `Transport.Mltt.StepStar`, `Conv` |
+| step substitution stability | `step_subst`, `stepStar_subst` |
 | transport theorem schema | `Transport.transport_theorem` |
 | general transport step and composition | `Transport.transport_along`, `Transport.transport_theorem_comp` |
 | general substitution coherence | `Transport.TransportData.Subst`, `Transport.transport_subst_typing`; example `identitySubst` |

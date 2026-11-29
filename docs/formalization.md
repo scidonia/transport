@@ -381,3 +381,7 @@ the latter is formally refuted in `docs/step-boundary.md`.
 (`StepStar`) and defines `Conv` as the equivalence closure.  `StepStar` preserves
 typing on `Simple`; `Conv` is an equivalence relation.  No typing-up-to-conversion
 claim is made.
+
+`Transport/Mltt/StepSubst.lean` proves `Step` and `StepStar` stable under
+substitution on `Simple` terms.  This is the commutation needed for
+argument-position reduction once a conversion-aware typing judgment exists.
