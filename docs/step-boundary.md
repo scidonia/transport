@@ -77,3 +77,26 @@ judgment must be designed together.  Adding `appArg` alone is circular.
 
 Current committed boundary: head `Step`, `StepStar`, `Conv`, and
 `step_subst`/`stepStar_subst`; no `appArg`, no `HasTypeConv` theorem yet.
+
+## Conversion-aware architecture
+
+The next layer separates the design into:
+
+```text
+StepConv   = Step + appArg
+ConvFull   = equivalence closure of StepConv
+HasTypeConv = HasType | conversion | application
+```
+
+Subject reduction up to conversion is proved with one explicit hypothesis:
+
+```text
+hsub : StepConv u u' ->
+  ConvFull (subst0 u B) (subst0 u' B)
+```
+
+This is the only remaining obligation for `appArg`; it is not assumed inside
+the subject-reduction theorem, and it is not derivable from the current
+head-step closure.  Future work is to prove `hsub` (conversion congruence
+under substituting an argument into a fixed type family) or redefine
+`HasTypeConv` so it is not needed.
