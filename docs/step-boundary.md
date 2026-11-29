@@ -118,3 +118,17 @@ list-general motive-substitution conversion.
 
 Order: nullary iota, then the J-refl instance, then conversion-aware case
 congruence.  Do not claim general `HasTypeDep` subject reduction yet.
+
+
+## Resolved: nullary case-iota
+
+`StepConv.caseIota` and `caseIota_preserves_hasType` now cover
+
+```text
+case I n (roll I c args) C brs  ->  brs[c]
+```
+
+for a constructor with `paramTys = []` and `recArgs = []`.  The branch is
+directly the case result; no conversion is involved.  The Eq/`refl` instance is
+the non-vacuity witness.  General constructor iota, the J/refl instance, and
+case congruence remain open.

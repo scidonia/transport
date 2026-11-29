@@ -3,17 +3,20 @@ import Transport.Mltt.Step
 /-!
 # Conversion-aware stepping and typing
 
-`StepConv` extends head reduction `Step` with argument-position reduction
+`StepConv` extends head reduction `Step` with argument-position reduction and
+the nullary iota contraction
 
 ```text
-appArg :  u -> u'  =>  f u -> f u'
+appArg :    u -> u'  =>  f u -> f u'
+caseIota :  branch brs c = some br  =>  case I n (roll I c args) C brs -> br
 ```
 
 Its head constructors are the `Step` rules, reused through the `ofStep`
 embedding rather than copied.  The argument rule steps a redex not in the
 function position, so the two applications have result types `subst0 u B` and
 `subst0 u' B`; a dependent codomain makes those syntactically different and
-same-type subject reduction is not available.
+same-type subject reduction is not available.  The iota rule is not `Simple`,
+so `stepConv_hasType_conv` has no typing case for it.
 
 `ConvFull` is the equivalence closure of `StepConv`, and `HasTypeConv` is
 typing up to `ConvFull`.
@@ -29,11 +32,16 @@ namespace Transport.Mltt
 
 open Transport.Mltt.Subst
 
-/-- `StepConv` is `Step` plus argument-position reduction.  The head rules are
-reused through `ofStep`; `appArg` steps the argument of an application. -/
+/-- `StepConv` is `Step` plus argument-position reduction and the nullary
+`case`/`roll` iota contraction.  The head rules are reused through `ofStep`;
+`appArg` steps the argument of an application; `caseIota` selects the branch
+of a constructor with no fields. -/
 inductive StepConv : Tm → Tm → Prop
   | ofStep {t t' : Tm} : Step t t' → StepConv t t'
   | appArg (f u u' : Tm) : StepConv u u' → StepConv (.app f u) (.app f u')
+  | caseIota (I n c : Nat) (args : List Tm) (C : Tm) (brs : List Tm) (br : Tm) :
+      Tm.branch brs c = some br →
+      StepConv (.case I n (.roll I c args) C brs) br
 
 /-- Convertibility for `StepConv`: its symmetric-transitive closure. -/
 inductive ConvFull : Tm → Tm → Prop
@@ -100,6 +108,10 @@ theorem stepConv_hasType_conv {env : Env} {Γ : Ctx} {t t' A : Tm}
                   HasTypeConv.app (HasTypeConv.ofHasType hf)
                     (HasTypeConv.conv hu'' hconv),
                   hsub hrec⟩
+    | caseIota I n c args C brs br _hbr =>
+        intro A hs _
+        -- `Simple` has no constructor for a `case` term.
+        cases hs
   exact aux t t' h A hs ht
 
 end Transport.Mltt
