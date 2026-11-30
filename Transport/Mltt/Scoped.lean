@@ -146,7 +146,10 @@ theorem rename_upRenN_of_wellScoped {ρ : Nat → Nat} :
 
 /-- The proposed telescope invariant for an indexed signature.  The parameter
 and index types are scoped by the parameter telescope; a constructor's
-arguments are scoped by the full argument list. -/
+argument types and recursive index arguments are scoped by the full argument
+list.  A constructor's result indices are scoped by the parameter telescope,
+which is stronger than the full argument list and is what lets them be read at
+the full arguments. -/
 def WellFormedSig (sig : IndSig) : Prop :=
   (∀ p ∈ sig.params, WellScoped sig.params.length p)
     ∧ (∀ i ∈ sig.indices, WellScoped sig.params.length i)

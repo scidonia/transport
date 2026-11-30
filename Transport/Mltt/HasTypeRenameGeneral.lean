@@ -3,12 +3,13 @@ import Transport.Mltt.ScopedSubst
 /-!
 # Renaming for the old indexed typing judgment
 
-`HasType` keeps the parameter-only constructor result-index convention, and its
-`case` rule places the motive under the family indices and the scrutinee.
-Renaming a derivation under an arbitrary renamer `ρ` needs the environment to
-carry the telescope invariant `WellFormedSig` and, for the `case` branches, the
-constructor result-index arity that the branch obligations assume: a family's
-constructor returns the family at the family's own index count.
+`HasType.roll` reads a constructor's result indices at the full argument list,
+and its `case` rule places the motive under the family indices and the
+scrutinee.  Renaming a derivation under an arbitrary renamer `ρ` needs the
+environment to carry the telescope invariant `WellFormedSig` and, for the
+`case` branches, the constructor result-index arity that the branch
+obligations assume: a family's constructor returns the family at the family's
+own index count.
 -/
 
 namespace Transport.Mltt
@@ -188,22 +189,16 @@ theorem ctorParams_rename {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
   exact substMany_rename_of_wellScoped ρ args p
     (((wellFormedSig_ctor h hc).1 p hp).mono (by omega))
 
-theorem ctorIndices_rename {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
+theorem ctorIndicesFull_rename {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
     {ctor : CtorSig} (hc : lookupCtor sig c = some ctor) (args : List Tm)
     (hlen : sig.params.length ≤ args.length) (ρ : Nat → Nat) :
-    List.map (substParams (List.take sig.params.length (List.map (Tm.rename ρ) args)))
-        ctor.indices
-      = List.map (Tm.rename ρ)
-          (List.map (substParams (List.take sig.params.length args)) ctor.indices) := by
+    List.map (substMany (List.map (Tm.rename ρ) args)) ctor.indices
+      = List.map (Tm.rename ρ) (List.map (substMany args) ctor.indices) := by
   rw [List.map_map]
   apply List.map_congr_left
   intro d hd
-  have htake : (List.take sig.params.length args).length = sig.params.length := by
-    rw [List.length_take, Nat.min_eq_left hlen]
-  rw [← List.map_take]
-  exact substParams_rename_of_wellScoped ρ (List.take sig.params.length args) d (by
-    rw [htake]
-    exact (wellFormedSig_ctor h hc).2.1 d hd)
+  exact substMany_rename_of_wellScoped ρ args d
+    (((wellFormedSig_ctor h hc).2.1 d hd).mono hlen)
 
 /-! ### General renaming -/
 
@@ -297,13 +292,12 @@ theorem hasType_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
         have hidxeq :
             List.map (Tm.rename ρ)
                 (List.take sig.params.length args ++
-                  List.map (substParams (List.take sig.params.length args)) ctor.indices)
+                  List.map (substMany args) ctor.indices)
               = List.take sig.params.length (List.map (Tm.rename ρ) args) ++
-                  List.map (substParams (List.take sig.params.length
-                    (List.map (Tm.rename ρ) args))) ctor.indices := by
+                  List.map (substMany (List.map (Tm.rename ρ) args)) ctor.indices := by
           rw [List.map_append, List.map_take]
           congr 1
-          exact (ctorIndices_rename hwf hctor args (by omega) ρ).symm
+          exact (ctorIndicesFull_rename hwf hctor args (by omega) ρ).symm
         rw [hidxeq]
         refine HasType.roll Δ I sig c ctor (List.map (Tm.rename ρ) args) hsig hctor hlen' ?_ ?_ ?_
         · intro i a A ha hA
@@ -424,8 +418,7 @@ theorem hasType_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
         have h1 := ihbranch c ctor br0 hctor hbr0 hpTys hrecTys ρ Δ hwk
         rw [rename_substMany] at h1
         have hyslen : ([Tm.roll I c (List.take sig.params.length args)] ++
-            List.reverse (List.map (substParams (List.take sig.params.length args))
-              ctor.indices)).length = n + 1 := by
+            List.reverse (List.map (substMany args) ctor.indices)).length = n + 1 := by
           rw [List.length_append, List.length_reverse]
           have harity := hsigArity c ctor hctor
           simp only [List.length_cons, List.length_nil, List.length_map]
@@ -434,17 +427,16 @@ theorem hasType_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
         have hysmap :
             List.map (Tm.rename ρ)
                 ([Tm.roll I c (List.take sig.params.length args)] ++
-                  List.reverse (List.map (substParams (List.take sig.params.length args))
-                    ctor.indices))
+                  List.reverse (List.map (substMany args) ctor.indices))
               = [Tm.roll I c (List.take sig.params.length (List.map (Tm.rename ρ) args))] ++
                   List.reverse (List.map
-                    (substParams (List.take sig.params.length (List.map (Tm.rename ρ) args)))
+                    (substMany (List.map (Tm.rename ρ) args))
                     ctor.indices) := by
           simp only [List.map_append, List.map_cons, List.map_nil, List.map_reverse]
           congr 1
           · simp only [Tm.rename, List.map_take]
           · congr 1
-            exact (ctorIndices_rename hwf hctor args (by omega) ρ).symm
+            exact (ctorIndicesFull_rename hwf hctor args (by omega) ρ).symm
         rw [hysmap] at h1
         rw [← hbrEq]
         exact h1

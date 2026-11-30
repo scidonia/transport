@@ -366,9 +366,9 @@ result-index count) and `EnvBranchOrdered` (raw argument types may mention only
 data parameters and earlier constructor arguments).  `CtxMap.extend` supplies
 the context-morphism step under a binder.
 
-These theorems cover the old parameter-only `roll` convention and the
-full-argument `HasTypeDep.rollDep` convention separately; unifying the two
-judgments and adding conversion/subject reduction remain open.
+`HasType.roll` and `HasTypeDep.rollDep` now share the full-argument
+result-index convention; the two judgments remain separate, and unifying them
+plus adding conversion/subject reduction remain open.
 
 ## Head-step subject reduction
 

@@ -88,13 +88,14 @@ typing rule, not only by missing lemmas.
    derivation: a one-constructor family with a type parameter, a branch
    telescope `[A : sort 1]`, and the constant motive `sort 1`.
 
-   A dependent motive exposes a second core issue: `HasType.roll` computes the
-   result indices with `substParams params`, which substitutes only the data
-   parameters.  A constructor index that depends on a constructor argument
-   (for example `cons n a v : Vec A (suc n)`) is therefore left uninstantiated.
-   `HasTypeDep.rollDep` uses `substMany args` for the result indices, and
-   `branchTy` now substitutes the branch arguments into the constructor
-   indices.  `unit_caseDep_motive` exercises the result: `P : Unit -> Type`,
+   A dependent motive exposes a second core issue: `HasType.roll` used to
+   compute the result indices with `substParams params`, which substitutes only
+   the data parameters.  A constructor index depending on a constructor
+   argument (for example `cons n a v : Vec A (suc n)`) was therefore left
+   uninstantiated.  The old judgment now matches `HasTypeDep.rollDep` and
+   substitutes the full argument list with `substMany args`, and `branchTy`
+   substitutes the branch arguments into the constructor indices.
+   `unit_caseDep_motive` exercises the result: `P : Unit -> Type`,
    `p (A) : P (Unit.c A)`, motive `P scrut`, branch `p A`.  It is stated
    conditionally on the environment gate, the scrutinee, and the motive
    typing, so it isolates the dependent motive and branch construction from

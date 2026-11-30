@@ -54,11 +54,13 @@ Adding the iota rule to `StepConv` now would be untypable and misleading.
 
 ## Full-convention restriction
 
-A same-type iota theorem over an arbitrary `HasTypeDep` derivation is **false**:
-`HasTypeDep` contains both `HasType.roll` (parameter-only indices) and
-`rollDep` (full-argument indices).  The same `roll` term can therefore be typed
-at two different family instances, and a case over it at two different result
-types; `HasTypeDepFun` has no conversion rule identifying them.
+A same-type iota theorem over an arbitrary `HasTypeDep` derivation is not
+immediate: `HasTypeDep` contains both `HasType` and the dependent rules.
+`HasType.roll` and `rollDep` now share the full-argument result-index
+convention, so a roll is typed consistently across the union.  The union
+nevertheless carries both the nullary `HasType.case` and
+`HasTypeDep.caseDep`; their branch types differ (a motive instance against a
+`Π`-telescope), and `HasTypeDepFun` has no conversion rule identifying them.
 
 The corrected target is the full-argument convention only:
 

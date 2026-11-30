@@ -1,72 +1,59 @@
 # Roll result-index convention
 
-This note records the decision between the two `roll` conventions and the
-consequences for the transport metatheory.  It is a design record; it is not a
-proof.
+This note records the convention for a constructor's result indices in `roll`
+and the consequences for the transport metatheory.  It is a design record; it
+is not a proof.
 
-## The two expressions
+## The unified expression
 
-`Core.HasType.roll` (`Transport/Mltt/Core.lean:340`) concludes at
-
-```text
-.ind I (args.take sig.params.length
-        ++ ctor.indices.map (substParams (args.take sig.params.length)))
-```
-
-so constructor result indices are substituted by **data parameters only**.
-
-`HasTypeDep.rollDep` (`Transport/Mltt/Dependent.lean:55`) concludes at
+`Core.HasType.roll` (`Transport/Mltt/Core.lean`) concludes at
 
 ```text
 .ind I (args.take sig.params.length
         ++ ctor.indices.map (substMany args))
 ```
 
-so constructor result indices are substituted by the **full argument list**,
-matching `WellFormedSigFull`.
+so constructor result indices are substituted by the **full argument list**.
+`HasTypeDep.rollDep` (`Transport/Mltt/Dependent.lean`) concludes at the same
+expression, matching `WellFormedSigFull`.  The two rules now agree on the
+result type of one and the same `roll`, and the old embedding into
+`HasTypeDep` is type-preserving at the result index.
 
-## Decision
-
-Keep `Core.HasType.roll` unchanged.
-
-Reasons:
-
-- The `Eq`/`J` development and `hasType_weaken_proof` are built on the old
-  parameter-only convention and use the Eq-specific index lemmas
-  (`indTyList`, `rollIndexArgs`, `paramsTyList_rename`, `indicesTyList_rename`).
-- Changing `HasType.roll` makes `Eq_sig` denote a different type: for
-  `args = [A, x]`, the old result index is `x`, the full-argument one is `A`.
-- The full-argument convention is already represented by `EqDep_sig` and
-  `HasTypeDep.rollDep`; migrating Eq is a separate change.
-
-`HasTypeDep` therefore embeds the old `HasType` derivation and carries both
-conventions.  Nothing currently asserts they agree, so no theorem is
-contradictory; the union is intentional and transitional.
-
-## Consequence for weakening
-
-A `HasTypeDep` weakening proof must handle `ofHasType`, so it needs the general
-old-judgment renaming:
+`HasType.case` substitutes the same full argument list in its branch type,
+while remaining restricted to nullary constructors:
 
 ```text
-WellFormedEnv env ->
-Wk ρ Γ Δ ->
-HasType env Γ t A ->
-HasType env Δ (Tm.rename ρ t) (Tm.rename ρ A)
+substMany
+  ([.roll I c (args.take sig.params.length)]
+    ++ (ctor.indices.map (substMany args)).reverse)
+  C
 ```
 
-with `Wk` from `Transport/Mltt/Weaken.lean:400` and `WellFormedEnv` from
-`Transport/Mltt/Scoped.lean:161`.  The existing `hasType_weaken` is only the
-`[Eq_sig]` instance.
+## `Eq`
 
-The general full-argument signature lemmas (`rollIndexArgsFull_rename`,
-`sigTyListFull_rename`, `rollIndexArgsFull_subst`, `sigTyListFull_subst`) serve
-the `HasTypeDep.rollDep` side; they are not a replacement for the old Eq
-lemmas.
+`Eq_sig` writes its constructor index in full argument order.  With
+`args = [A, x]`, `substMany args` reads `var 1` as `x`, so
 
-## Deferred
+```text
+refl A x = roll 0 0 [A, x] : Eq A x x
+```
 
-- Migrating `Eq_sig` to `EqDep_sig` and rewriting `J`/context/weakening.
-- Unifying `HasType` and `HasTypeDep` into one full-argument judgment.
-- Case-motive context insertion/weakening (separate note in
-  `docs/mltt-programme.md`).
+holds for the same `Eq_sig` as before.  The family index type remains
+`[.var 1]`, read at the parameter telescope by `HasType.ind` and
+`caseMotiveCtx`, where `var 1` is `A`.
+
+## Constructor index scoping
+
+A constructor result index is scoped by the parameter telescope
+(`WellFormedSig`).  That bound is stronger than the full argument list, so
+renaming and substitution commute with `substMany args` on result indices
+(`ctorIndicesFull_rename`, `ctorIndicesFull_subst`), and the extra constructor
+and recursive arguments do not affect them.  The same fact reconciles the case
+branch's full-argument substitution with the case result's index arguments;
+`caseIota_preserves_hasType` carries `WellFormedSig sig` for that step.
+
+## What remains parameter-only
+
+Data-parameter and family-index telescopes are still read with `substParams`,
+i.e. at the parameter telescope in its binding order.  Only the constructor
+result indices moved to the full argument list.

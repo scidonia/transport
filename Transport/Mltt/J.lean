@@ -20,7 +20,7 @@ private abbrev caseArgs : List Tm := [.var 5, .var 4, .var 1]
 
 private abbrev mctx : Ctx := caseMotiveCtx ctxJ 0 Eq_sig (caseArgs.take Eq_sig.params.length)
 
-private abbrev ctor0 : CtorSig := { paramTys := [], recArgs := [], indices := [Tm.var 0] }
+private abbrev ctor0 : CtorSig := { paramTys := [], recArgs := [], indices := [Tm.var 1] }
 
 private theorem lookupIndStrict_Eq_sig : lookupIndStrict [Eq_sig] 0 = some Eq_sig := by
   simp [lookupIndStrict, lookupInd, lookup, Eq_sig, strictlyPositive, occursInd,

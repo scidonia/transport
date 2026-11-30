@@ -58,7 +58,7 @@ private theorem lookupIndStrict_Eq_sig_zero :
     occursIndFuel, Tm.size, List.any, List.all]
 
 private def jCtor0 : CtorSig :=
-  { paramTys := [], recArgs := [], indices := [Tm.var 0] }
+  { paramTys := [], recArgs := [], indices := [Tm.var 1] }
 
 private theorem lookupCtor_Eq_sig_zero : lookupCtor Eq_sig 0 = some jCtor0 := by
   simp [lookupCtor, lookup, Eq_sig, jCtor0]
@@ -105,8 +105,7 @@ private theorem refl_five_four_hasType :
       HasType [Eq_sig] ctxJ (.roll 0 0 [Tm.var 5, Tm.var 4])
         (Tm.ind 0
           (List.take Eq_sig.params.length [Tm.var 5, Tm.var 4] ++
-            List.map (substParams (List.take Eq_sig.params.length [Tm.var 5, Tm.var 4]))
-              jCtor0.indices)) := by
+            List.map (substMany [Tm.var 5, Tm.var 4]) jCtor0.indices)) := by
     refine HasType.roll (Γ := ctxJ) (I := 0) (sig := Eq_sig) (c := 0)
       (ctor := jCtor0) (args := [Tm.var 5, Tm.var 4])
       lookupIndStrict_Eq_sig_zero lookupCtor_Eq_sig_zero ?_ ?_ ?_ ?_
@@ -130,7 +129,7 @@ private theorem refl_five_four_hasType :
       simp [jCtor0] at ha
     · intro i r idxs _ hidx
       simp [jCtor0] at hidx
-  simpa only [refl, jCtor0, Eq_sig, substParams, substMany, Tm.subst, List.length,
+  simpa only [refl, jCtor0, Eq_sig, substMany, Tm.subst, List.length,
     List.take, List.map, List.reverse, List.reverseAux, List.getElem?_cons_zero,
     List.getElem?_cons_succ, List.append, List.nil_append, List.cons_append] using hraw
 
@@ -211,7 +210,7 @@ theorem jIota_preserves_hasType :
     simp [Tm.branch]
   exact ⟨jIota_case_hasType,
     caseIota_preserves_hasType (brs := [Tm.var 2]) (br := Tm.var 2)
-      lookupIndStrict_Eq_sig_zero lookupCtor_Eq_sig_zero rfl rfl hbr
+      lookupIndStrict_Eq_sig_zero lookupCtor_Eq_sig_zero eq_sig_wellFormed rfl rfl hbr
       jIota_case_hasType⟩
 
 end Transport.Mltt

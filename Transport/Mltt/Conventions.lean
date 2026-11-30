@@ -3,10 +3,9 @@ import Transport.Mltt.Scoped
 /-!
 # Uniform signature convention
 
-The old `Eq_sig` stores constructor result indices in the reversed data-parameter
-context (`substParams`).  `HasTypeDep.rollDep` substitutes the **full** argument
-list (`substMany args`) into the constructor indices.  This file starts the
-signatures for that convention:
+`HasType.roll` and `HasTypeDep.rollDep` both substitute the **full** argument
+list (`substMany args`) into a constructor's result indices.  This file starts
+the signatures for that convention:
 
 * data parameters and indices are telescopes in binding order;
 * constructor argument types, recursive index arguments, and constructor result

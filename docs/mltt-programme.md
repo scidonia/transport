@@ -94,42 +94,36 @@ for arbitrary terms, and only the `Eq`-specific weakening proof exists.  The
 context-morphism extension needed by substitution is a consequence of that
 general weakening.  The corrected order is
 
-1. unify the `roll` result-index convention;
+1. unify the `roll` result-index convention (done);
 2. general weakening for the full core;
 3. `CtxMap` extension under a binder;
 4. `HasTypeWF` substitution;
 5. `roll`/`case` with signature and motive scope;
 6. `TransportData.Subst` and `Congruence` instances.
 
-The first step is a design correction, not a lemma.  `Core.HasType.roll` computes
-the result family with
+The first step is a design correction, now made.  `Core.HasType.roll` and
+`HasTypeDep.rollDep` both compute the result family with
 
 ```text
 args.take sig.params.length
-++ ctor.indices.map (substParams (args.take sig.params.length))
+++ ctor.indices.map (substMany args)
 ```
 
-so constructor result indices are substituted by **parameters only**.  But
-`WellFormedSigFull` scopes constructor result indices by the **full argument
-list**, and `HasTypeDep.rollDep` substitutes them with `substMany args`.  A
-general `roll` weakening/substitution theorem cannot be stated consistently
-until these two conventions agree.
-
-Decision from the roll-convention analysis: keep `Core.HasType.roll` unchanged.
-The old parameter-only convention preserves the `Eq`/`J` proofs and the
-Eq-specific weakening.  The general old-judgment renaming is now proved in
-`Transport/Mltt/HasTypeRenameGeneral.lean`; it needs the missing signature
-clause `EnvIndexArity` (constructor result-index count equals the family index
-count), with `EnvIndexArity [Eq_sig]` proved.  The statement is
+so constructor result indices are substituted by the **full argument list**.
+`Eq_sig`'s constructor index is written in that order, and the `Eq`/`J` proofs
+keep their meaning.  Data-parameter and family-index telescopes are still read
+with `substParams`; see `docs/roll-convention.md`.  The general old-judgment
+renaming is proved in `Transport/Mltt/HasTypeRenameGeneral.lean` and needs the
+signature clause `EnvIndexArity` (constructor result-index count equals the
+family index count), with `EnvIndexArity [Eq_sig]` proved.  The statement is
 
 ```text
 WellFormedEnv env -> Wk ρ Γ Δ -> HasType env Γ t A ->
 HasType env Δ (rename ρ t) (rename ρ A)
 ```
 
-and `HasTypeDep.ofHasType` consumes it.  The full-argument `HasTypeDep.rollDep`
-remains the target for the dependent core; migrating `Eq_sig` to `EqDep_sig`
-is deferred, not done silently.
+and `HasTypeDep.ofHasType` consumes it.  Migrating `Eq_sig` to `EqDep_sig` is
+still deferred.
 
 The first general step is in place: `WellScoped.mono`, `sigTyListFull`,
 `rollIndexArgsFull`, and their rename lemmas under `WellFormedSigFull`
@@ -139,9 +133,11 @@ The first general step is in place: `WellScoped.mono`, `sigTyListFull`,
 two remaining dependencies:
 
 1. **Base `HasType` weakening.**  `HasTypeDep.ofHasType` embeds the old
-   judgment, and the old `roll` result-index convention is parameter-only.
-   Either the convention must be changed or the old weakening must be proved
-   separately and supplied to the dependent proof.
+   judgment.  `HasType.roll` now substitutes the full argument list, so the
+   old and dependent rules agree on a roll's result type; the general
+   old-judgment weakening is proved in `HasTypeRenameGeneral.lean`.  What
+   remains is supplying the invariant hypotheses (`WellFormedEnv`,
+   `EnvIndexArity`) at the embedding site.
 2. **Case-motive context weakening.**  `HasTypeDep.caseDep` lives under
    `caseMotiveCtx`; its weakening needs a lemma commuting `ctxExtendMany` and
    `caseMotiveCtx` with a fresh context binder.  The scoped composition lemmas
@@ -267,7 +263,8 @@ relation.  The next concrete step is the typed `VecDep.cons` through
 ## 8. Boundary of the current claims
 
 - The old `HasType` has `Eq` `J`/weakening and beta on the function fragment;
-  it has a nullary-only `case` and the parameter-only result-index convention.
+  it has a nullary-only `case`; its `roll` reads constructor result indices at
+  the full argument list, as `rollDep` does.
 - `HasTypeDep` has a dependent case and `rollDep`, but no own `pi`/`lam`/`app`
   rules; it depends on `ofHasType`.
 - `WellFormedSigFull`/`Conventions.lean` start the uniform convention; four
@@ -314,8 +311,8 @@ HasType env Δ (t[σ]) (A[σ])
 
 It covers `var`, `sort`, `pi`, `lam`, `app`, `ind`, `roll`, and `case`, with
 no extra hypothesis on the context morphism.  `pi`/`lam` use `CtxMap.extend`;
-`case` extends the morphism through `caseMotiveCtx`; `roll` keeps the old
-parameter-only convention and uses the scoped signature lemmas.
+`case` extends the morphism through `caseMotiveCtx`; `roll` reads constructor
+result indices at the full argument list and uses the scoped signature lemmas.
 
 The next theorem is `HasTypeDep` substitution over the depth-aware branch
 telescope, using `branchPi_subst` and the full-argument signature substitution

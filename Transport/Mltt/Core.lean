@@ -226,12 +226,14 @@ def Fin_sig : IndSig where
     { paramTys := [natTy], recArgs := [[.var 0]], indices := [succTm (.var 0)] }
   ]
 
+/-- `Eq A x : A → Type`, with `refl A x : Eq A x x`.  The constructor's result
+index is `var 1` in full argument order `[A, x]`, i.e. the point `x`. -/
 def Eq_sig : IndSig where
   params := [.sort 0, .var 0]
   indices := [.var 1]
   level := 1
   ctors := [
-    { paramTys := [], recArgs := [], indices := [.var 0] }
+    { paramTys := [], recArgs := [], indices := [.var 1] }
   ]
 
 /-- A negative occurrence: `I` appears to the left of an arrow in a
@@ -356,7 +358,7 @@ inductive HasType (env : Env) : Ctx → Tm → Tm → Prop
         HasType env Γ r (.ind I (args.take sig.params.length ++ idxs.map (substMany args)))) →
       HasType env Γ (.roll I c args)
         (.ind I (args.take sig.params.length ++
-          ctor.indices.map (substParams (args.take sig.params.length))))
+          ctor.indices.map (substMany args)))
   | case (Γ : Ctx) (I : Nat) (n : Nat) (sig : IndSig) (scrut C : Tm) (brs : List Tm) (i : Nat)
       (args : List Tm) :
       lookupIndStrict env I = some sig →
@@ -375,7 +377,7 @@ inductive HasType (env : Env) : Ctx → Tm → Tm → Prop
         HasType env Γ br
           (substMany
             ([.roll I c (args.take sig.params.length)] ++
-              (ctor.indices.map (substParams (args.take sig.params.length))).reverse)
+              (ctor.indices.map (substMany args)).reverse)
             C)) →
       HasType env Γ (.case I n scrut C brs)
         (substMany ([scrut] ++ (args.drop sig.params.length).reverse) C)

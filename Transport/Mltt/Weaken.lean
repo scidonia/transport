@@ -457,7 +457,7 @@ theorem lookupIndStrict_Eq_sig {I : Nat} {sig : IndSig}
   | succ I => simp at h
 
 def eqCtor : CtorSig :=
-  { paramTys := [], recArgs := [], indices := [Tm.var 0] }
+  { paramTys := [], recArgs := [], indices := [Tm.var 1] }
 
 theorem lookupCtor_Eq_sig {c : Nat} {ctor : CtorSig}
     (h : lookupCtor Eq_sig c = some ctor) : ctor = eqCtor := by
@@ -626,7 +626,7 @@ theorem indTyList_rename (args : List Tm) (hlen : args.length = 3)
       (by simp [List.length_take, hlen]) ρ 1 (by omega)
 
 def rollIndexArgs (ctor : CtorSig) (p : Nat) (args : List Tm) : List Tm :=
-  args.take p ++ ctor.indices.map (substParams (args.take p))
+  args.take p ++ ctor.indices.map (substMany args)
 
 theorem rollIndexArgs_eqCtor_rename (args : List Tm) (hlen : args.length = 2)
     (ρ : Nat → Nat) :
@@ -637,9 +637,11 @@ theorem rollIndexArgs_eqCtor_rename (args : List Tm) (hlen : args.length = 2)
   congr 1
   · rw [← List.map_take]
   · simp only [List.map_cons, List.map_nil]
-    rw [← List.map_take]
-    simpa using substParams_var_rename (args.take 2)
-      (by simp [List.length_take, hlen]) ρ 0 (by omega)
+    rw [rename_substMany (Tm.var 1) ρ args, hlen]
+    have hv : Tm.rename (Tm.upRenN 2 ρ) (Tm.var 1) = Tm.var 1 := by
+      simp only [Tm.rename]
+      rw [upRenN_lt 2 ρ (by omega : 1 < 2)]
+    rw [hv]
 
 
 theorem paramsTyList_rename (args : List Tm) (hlen : 0 < args.length)
@@ -827,19 +829,25 @@ theorem hasType_rename {Γ : Ctx} {t A : Tm}
         -- branch type commutation
         rw [rename_substMany] at h1
         have hlenys : ([Tm.roll I b (args.take Eq_sig.params.length)] ++
-            (eqCtor.indices.map (substParams (args.take Eq_sig.params.length))).reverse).length = 2 := by
+            (eqCtor.indices.map (substMany args)).reverse).length = 2 := by
           simp [eqCtor, Eq_sig]
         rw [hlenys] at h1
         -- expected branch type
         have hys : (([Tm.roll I b (args.take Eq_sig.params.length)] ++
-              (eqCtor.indices.map (substParams (args.take Eq_sig.params.length))).reverse).map (Tm.rename ρ))
+              (eqCtor.indices.map (substMany args)).reverse).map (Tm.rename ρ))
             = ([Tm.roll I b ((args.map (Tm.rename ρ)).take Eq_sig.params.length)] ++
-              (eqCtor.indices.map (substParams ((args.map (Tm.rename ρ)).take Eq_sig.params.length))).reverse) := by
+              (eqCtor.indices.map (substMany (args.map (Tm.rename ρ)))).reverse) := by
           simp only [eqCtor, List.map_append, List.map_cons, List.map_nil]
           congr 1
           · simp [Tm.rename, List.map_take]
-          · rw [← List.map_take]
-            simpa using (substParams_var_rename (args.take Eq_sig.params.length) hp2 ρ 0 (by omega)).symm
+          · rw [List.map_reverse]
+            simp only [List.map_cons, List.map_nil]
+            congr 1
+            rw [rename_substMany (Tm.var 1) ρ args, hlen3]
+            have hv : Tm.rename (Tm.upRenN 3 ρ) (Tm.var 1) = Tm.var 1 := by
+              simp only [Tm.rename]
+              rw [upRenN_lt 3 ρ (by omega : 1 < 3)]
+            rw [hv]
         rw [hys] at h1
         cases hbrEq
         exact h1

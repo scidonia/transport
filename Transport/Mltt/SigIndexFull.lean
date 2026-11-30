@@ -4,9 +4,11 @@ import Transport.Mltt.Conventions
 /-!
 # Full-argument signature indices
 
-The old `indTyList` and `rollIndexArgs` are `Eq`-specific and substitute only
-data parameters.  The full-argument convention scopes constructor result
-indices by the whole argument list and substitutes with `substMany args`.
+The `Eq`-specific `indTyList` and `rollIndexArgs` in `Weaken` are tied to that
+family: `indTyList` substitutes only the data parameters for the family's index
+types, while `rollIndexArgs` reads a constructor's result indices at the full
+argument list.  The general expressions below formulate the latter convention
+for an arbitrary signature and substitute with `substMany args`.
 
 This file defines the general expressions and proves that they commute with
 renaming under `WellFormedSigFull`.

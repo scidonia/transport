@@ -381,4 +381,15 @@ theorem substMany_subst_of_wellScoped (σ : Nat → Tm) (args : List Tm) (t : Tm
   intro x hx
   simp [substFun, hx]
 
+/-- Substituting a list and a longer list with the same prefix agree on a term
+scoped by the prefix length. -/
+theorem substMany_append_of_wellScoped (xs ys : List Tm) (t : Tm)
+    (h : WellScoped xs.length t) :
+    substMany (xs ++ ys) t = substMany xs t := by
+  rw [substMany_eq_subst, substMany_eq_subst]
+  apply subst_congr_of_wellScoped (d := xs.length) h
+  intro x hx
+  unfold substFun
+  rw [List.getElem?_append_left hx, List.getElem?_eq_getElem hx]
+
 end Transport.Mltt.Scoped

@@ -24,24 +24,25 @@ missing pieces and the step relation that needs them:
   `applyMany br (args.drop sig.params.length)`;
 * `stepDep_iota_hasType` types that reduct at the case's own result type.
 
-## The convention hypothesis
+## The result-index convention
 
 `HasTypeDep` is the union of the old `HasType` judgment and the dependent
-rules; the two use different constructor result-index conventions (see
-`docs/roll-convention.md`).  `HasType.roll` reads the constructor indices at
-the parameter telescope, `substParams (args.take sig.params.length)`, while
-`HasTypeDep.rollDep` substitutes the whole argument list, `substMany args`.
-For a two-parameter family such as `Eq_sig` these give different index lists
-for one and the same `roll`, hence different case types for one and the same
-`case` term, and `HasTypeDepFun` has no conversion rule to identify them.
+rules.  Both `HasType.roll` and `HasTypeDep.rollDep` read a constructor's
+result indices at the full argument list, `ctor.indices.map (substMany args)`
+(see `docs/roll-convention.md`), so the old embedding and the dependent roll
+agree on the result type of one and the same `roll`.
 
-`stepDep_iota_hasType` therefore states subject reduction for the
-full-argument convention: its typing premises are exactly the premises of
-`HasTypeDep.rollDep` (the scrutinee at `substMany args`) together with the
-branch and telescope-argument typings.  The telescope-argument hypothesis is
-the same hypothesis `branchApply_hasType` carries: the branch's `Π`-telescope
-is applied to arguments whose types are the telescope entries instantiated at
-the earlier arguments.
+The two case rules still differ in their branch types: `HasType.case` is
+restricted to nullary constructors and instantiates the motive at the `roll`
+term, while `HasTypeDep.caseDep` types each branch as the `Π`-telescope
+`branchPi …` over the constructor arguments.  `HasTypeDepFun` has no
+conversion rule between those branch types, so `stepDep_iota_hasType` states
+subject reduction for `caseDep` directly: its typing premises are the premises
+of `HasTypeDep.rollDep` together with the branch and telescope-argument
+typings.  The telescope-argument hypothesis is the same hypothesis
+`branchApply_hasType` carries: the branch's `Π`-telescope is applied to
+arguments whose types are the telescope entries instantiated at the earlier
+arguments.
 -/
 
 namespace Transport.Mltt.Dependent

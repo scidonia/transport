@@ -3,8 +3,8 @@ import Transport.Mltt.CtxMapExtend
 /-!
 # Substitution for the old indexed typing judgment
 
-`HasType` keeps the parameter-only constructor result-index convention.  This
-file proves that a typed context morphism transports a derivation across
+`HasType.roll` reads a constructor's result indices at the full argument list.
+This file proves that a typed context morphism transports a derivation across
 substitution: substituting every term of a derivation by `σ` gives a derivation
 in the image context at the substituted term and type.
 
@@ -13,9 +13,9 @@ uniform constructor result-index arity `EnvIndexArity`; the `case` rule extends
 the context morphism through the motive context, whose telescopes are the
 family indices and the scrutinee type.
 
-The parameter-only convention appears in `ctorIndices_subst`: a constructor's
-result indices are scoped by the parameter telescope alone, so only the data
-parameters are substituted before they are read.
+A constructor's result indices are scoped by the parameter telescope, which is
+why `ctorIndicesFull_subst` can substitute the whole argument list: the
+additional constructor and recursive arguments do not occur in them.
 -/
 
 namespace Transport.Mltt
@@ -219,22 +219,16 @@ theorem ctorParams_subst {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
   exact substMany_subst_of_wellScoped σ args p
     (((wellFormedSig_ctor h hc).1 p hp).mono (by omega))
 
-theorem ctorIndices_subst {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
+theorem ctorIndicesFull_subst {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
     {ctor : CtorSig} (hc : lookupCtor sig c = some ctor) (args : List Tm)
     (hlen : sig.params.length ≤ args.length) (σ : Nat → Tm) :
-    List.map (substParams (List.take sig.params.length (List.map (Tm.subst σ) args)))
-        ctor.indices
-      = List.map (Tm.subst σ)
-          (List.map (substParams (List.take sig.params.length args)) ctor.indices) := by
+    List.map (substMany (List.map (Tm.subst σ) args)) ctor.indices
+      = List.map (Tm.subst σ) (List.map (substMany args) ctor.indices) := by
   rw [List.map_map]
   apply List.map_congr_left
   intro d hd
-  have htake : (List.take sig.params.length args).length = sig.params.length := by
-    rw [List.length_take, Nat.min_eq_left hlen]
-  rw [← List.map_take]
-  exact substParams_subst_of_wellScoped σ (List.take sig.params.length args) d (by
-    rw [htake]
-    exact (wellFormedSig_ctor h hc).2.1 d hd)
+  exact substMany_subst_of_wellScoped σ args d
+    (((wellFormedSig_ctor h hc).2.1 d hd).mono hlen)
 
 /-! ### The case-motive context -/
 
@@ -404,13 +398,12 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have hidxeq :
             List.map (Tm.subst σ)
                 (List.take sig.params.length args ++
-                  List.map (substParams (List.take sig.params.length args)) ctor.indices)
+                  List.map (substMany args) ctor.indices)
               = List.take sig.params.length (List.map (Tm.subst σ) args) ++
-                  List.map (substParams (List.take sig.params.length
-                    (List.map (Tm.subst σ) args))) ctor.indices := by
+                  List.map (substMany (List.map (Tm.subst σ) args)) ctor.indices := by
           rw [List.map_append, List.map_take]
           congr 1
-          exact (ctorIndices_subst hwf hctor args (by omega) σ).symm
+          exact (ctorIndicesFull_subst hwf hctor args (by omega) σ).symm
         rw [hidxeq]
         refine HasType.roll Δ I sig c ctor (List.map (Tm.subst σ) args) hsig hctor hlen' ?_ ?_ ?_
         · intro i a A ha hA
@@ -525,8 +518,7 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have h1 := ihbranch c ctor br0 hctor hbr0 hpTys hrecTys σ Δ hσ
         rw [subst_substMany] at h1
         have hyslen : ([Tm.roll I c (List.take sig.params.length args)] ++
-            List.reverse (List.map (substParams (List.take sig.params.length args))
-              ctor.indices)).length = n + 1 := by
+            List.reverse (List.map (substMany args) ctor.indices)).length = n + 1 := by
           rw [List.length_append, List.length_reverse]
           have harity := hsigArity c ctor hctor
           simp only [List.length_cons, List.length_nil, List.length_map]
@@ -535,17 +527,16 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have hysmap :
             List.map (Tm.subst σ)
                 ([Tm.roll I c (List.take sig.params.length args)] ++
-                  List.reverse (List.map (substParams (List.take sig.params.length args))
-                    ctor.indices))
+                  List.reverse (List.map (substMany args) ctor.indices))
               = [Tm.roll I c (List.take sig.params.length (List.map (Tm.subst σ) args))] ++
                   List.reverse (List.map
-                    (substParams (List.take sig.params.length (List.map (Tm.subst σ) args)))
+                    (substMany (List.map (Tm.subst σ) args))
                     ctor.indices) := by
           simp only [List.map_append, List.map_cons, List.map_nil, List.map_reverse]
           congr 1
           · simp only [Tm.subst, List.map_take]
           · congr 1
-            exact (ctorIndices_subst hwf hctor args (by omega) σ).symm
+            exact (ctorIndicesFull_subst hwf hctor args (by omega) σ).symm
         rw [hysmap] at h1
         rw [← hbrEq]
         exact h1
