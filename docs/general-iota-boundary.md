@@ -51,3 +51,25 @@ correct old-judgment ingredients, not a proof for `HasTypeDep`.
 4. Prove subject reduction up to conversion for that rule.
 
 Adding the iota rule to `StepConv` now would be untypable and misleading.
+
+## Full-convention restriction
+
+A same-type iota theorem over an arbitrary `HasTypeDep` derivation is **false**:
+`HasTypeDep` contains both `HasType.roll` (parameter-only indices) and
+`rollDep` (full-argument indices).  The same `roll` term can therefore be typed
+at two different family instances, and a case over it at two different result
+types; `HasTypeDepFun` has no conversion rule identifying them.
+
+The corrected target is the full-argument convention only:
+
+```text
+HasTypeDepFun env Γ br (branchPi …)
++ constructor-argument typings
++ the rollDep scrutinee typing
+--------------------------------
+HasTypeDepFun env Γ (applyMany br (args.drop P))
+  (substMany args.reverse (branchTy …))
+```
+
+with `StepDep env` carrying the family signature and the full argument-length
+condition.  The general rule must not be stated over the union judgment.
