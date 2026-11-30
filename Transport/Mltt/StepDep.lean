@@ -1,3 +1,4 @@
+import Transport.Mltt.BetaDep
 import Transport.Mltt.BranchApply
 import Transport.Mltt.BranchPiSubst
 import Transport.Mltt.Conventions
@@ -6,7 +7,7 @@ import Transport.Mltt.ScopedSubst
 set_option linter.deprecated false
 
 /-!
-# Signature-indexed iota and dependent branch application
+# Signature-indexed iota and beta, and dependent branch application
 
 `Transport.Mltt.BranchApply` types `applyMany br args` for a branch `br` known
 to be typed at `branchPi …` in the old judgment `HasType`.  The general
@@ -17,12 +18,15 @@ missing pieces and the step relation that needs them:
 * `HasTypeDepFun` closes `HasTypeDep` under application of a typed argument;
 * `branchApplyDep_hasType` is the dependent analogue of
   `branchApply_hasType`, with the branch typed in `HasTypeDepFun`;
-* `StepDep env` is a signature-indexed step relation whose `iota` constructor
-  holds `lookupIndStrict env I = some sig`, `lookupCtor sig c = some ctor`,
-  the full argument-length condition, and the branch lookup, and which
-  contracts `case I n (roll I c args) C brs` to
-  `applyMany br (args.drop sig.params.length)`;
-* `stepDep_iota_hasType` types that reduct at the case's own result type.
+* `StepDep env` is a signature-indexed step relation with the two reduction
+  rules `iota` and `beta`.  Its `iota` constructor holds
+  `lookupIndStrict env I = some sig`, `lookupCtor sig c = some ctor`,
+  the full argument-length condition, and the branch lookup, and contracts
+  `case I n (roll I c args) C brs` to
+  `applyMany br (args.drop sig.params.length)`; its `beta` constructor
+  contracts `app (lam A t) u` to `Tm.subst0 u t` unconditionally;
+* `stepDep_iota_hasType` types that iota reduct at the case's own result type;
+* `stepDep_beta_hasType` types the beta reduct at the application's type.
 
 ## The result-index convention
 
@@ -214,12 +218,14 @@ theorem branchApplyDep_hasType {env : Env} {Γ : Ctx} {I c : Nat}
 
 /-! ## The signature-indexed step relation -/
 
-/-- One signature-indexed iota step.  A case whose scrutinee is a `roll`
+/-- One signature-indexed step: either the iota rule, or beta contraction of a
+lambda application.  In the iota rule a case whose scrutinee is a `roll`
 reduces to the branch selected by the constructor index, applied to the
-constructor's non-parameter arguments.  Unlike `StepConv.caseIota` the rule
-carries the family signature and the full argument-length condition, so the
-drop index `sig.params.length` is the data-parameter count of the family
-rather than the family's index count. -/
+constructor's non-parameter arguments.  Unlike `StepConv.caseIota` the iota
+rule carries the family signature and the full argument-length condition, so
+the drop index `sig.params.length` is the data-parameter count of the family
+rather than the family's index count.  The beta rule is the usual
+contraction of an application whose function is a lambda. -/
 inductive StepDep (env : Env) : Tm → Tm → Prop
   | iota (I n c : Nat) (sig : IndSig) (ctor : CtorSig) (args : List Tm)
       (C : Tm) (brs : List Tm) (br : Tm) :
@@ -230,6 +236,8 @@ inductive StepDep (env : Env) : Tm → Tm → Prop
       Tm.branch brs c = some br →
       StepDep env (.case I n (.roll I c args) C brs)
         (applyMany br (args.drop sig.params.length))
+  | beta (A t u : Tm) :
+      StepDep env (.app (.lam A t) u) (Tm.subst0 u t)
 
 /-! ## The iota result type
 
@@ -581,6 +589,20 @@ theorem stepDep_iota_hasType
       (HasTypeDepFun.ofDep (hbranch c ctor br hctor hbr)) hargs hlenTail
     rw [substMany_branchTy_iota hlen hidx] at hmain
     exact hmain
+
+/-! ## Subject reduction for the beta rule -/
+
+/-- Beta contraction preserves dependent typing: the beta reduct of a
+well-typed application of a lambda is typed at the application's own type.
+The environment invariants are the same premises the general substitution
+theorem of `Transport.Mltt.BetaDep` carries, since no `HasTypeDep` rule
+constrains the environment. -/
+theorem stepDep_beta_hasType {env : Env} {Γ : Ctx} {A t u B : Tm}
+  (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
+  (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
+  (h : HasTypeDep env Γ (.app (.lam A t) u) B) :
+  HasTypeDep env Γ (Tm.subst0 u t) B :=
+  Transport.Mltt.BetaDep.betaDep_preserves_hasType hEnv hFull hArity hOrder h
 
 /-! ## A non-vacuity witness
 

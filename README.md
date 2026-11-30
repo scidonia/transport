@@ -100,6 +100,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | full-convention dependent iota | `StepDep.iota`, `stepDep_iota_hasType` |
 | dependent `Vec` cons validation witness | `Transport.Mltt.Conventions.vecDep_cons_hasType` (example, not a metatheorem) |
 | dependent beta subject reduction | `Transport.Mltt.Dependent.betaDep_preserves_hasType` |
+| dependent step relation with iota and beta | `StepDep.iota`, `StepDep.beta`, `stepDep_beta_hasType` |
 | transport theorem schema | `Transport.transport_theorem` |
 | general transport step and composition | `Transport.transport_along`, `Transport.transport_theorem_comp` |
 | general substitution coherence | `Transport.TransportData.Subst`, `Transport.transport_subst_typing`; example `identitySubst` |
