@@ -106,6 +106,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | typing up to dependent conversion | `HasTypeDepConv`, `betaDepConv_preserves_hasType` |
 | iota typing up to conversion | `stepDep_iota_hasTypeConv`, `HasTypeDepFun.toDep` |
 | typed contextual application argument | `appArg_hasTypeConv` (conditional on the rewritten argument typing) |
+| typed contextual case scrutinee | `caseScrut_hasTypeConv` (conditional on the rewritten scrutinee typing at the same `ind I args`) |
 | transport theorem schema | `Transport.transport_theorem` |
 | general transport step and composition | `Transport.transport_along`, `Transport.transport_theorem_comp` |
 | general substitution coherence | `Transport.TransportData.Subst`, `Transport.transport_subst_typing`; example `identitySubst` |

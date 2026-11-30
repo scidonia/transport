@@ -14,7 +14,12 @@
 - `stepDep_beta_hasType`, `betaDepConv_preserves_hasType`.
 - `stepDep_iota_hasType`, `stepDep_iota_hasTypeConv`.
 - `HasTypeDepFun.toDep`.
-- `HasTypeDepConv`: typing up to `StepDepConv` on the type.
+- `HasTypeDepConv`: typing up to `StepDepConv` on the type, with the
+  conversion-aware `case` rule (`HasTypeDepConv.case`).
+- `substMany_cons_shift`, `substMany_cons_conv`: the substitution transport
+  that splits a cons argument list at its head.
+- `caseScrut_hasTypeConv`: a contextual scrutinee step is typed when the
+  rewritten scrutinee keeps the same `ind I args` instance.
 
 The primitive rules (beta and iota) are typed. The iota theorem keeps its
 `hargs` premise: `HasTypeDep.caseDep` does not contain the branch-telescope
@@ -48,6 +53,11 @@ context layer a step passes through.
 
 The same applies to `caseScrut`: a case typing may depend on the scrutinee and
 its indices, so scrutinee congruence alone does not type the step.
+`caseScrut_hasTypeConv` types the step under the added hypothesis that the
+rewritten scrutinee is typed at the same `ind I args` instance; the type then
+differs only in the scrutinee's position in the motive instance, and
+`StepDepConv.subst0` converts it.  Index-changing case preservation is still
+open.
 
 ## Next layer
 
