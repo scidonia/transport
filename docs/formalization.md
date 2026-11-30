@@ -421,3 +421,21 @@ false for dependent constructor arguments.
 General constructor iota remains blocked on a dependent function/application
 judgment and a signature-indexed step relation, as recorded in
 `docs/general-iota-boundary.md`.
+
+## Signature-indexed dependent iota
+
+`Transport/Mltt/StepDep.lean` adds:
+
+- `HasTypeDepFun`, closing `HasTypeDep` under application;
+- `branchApplyDep_hasType`, the dependent branch-telescope application theorem;
+- `StepDep env`, a signature-indexed step relation carrying
+  `lookupIndStrict`, `lookupCtor`, the full constructor argument length, and
+  branch lookup;
+- `stepDep_iota_hasType`, subject reduction for the general constructor iota
+  in the full-argument (`rollDep`) convention;
+- `stepDep_iota_unit`, a non-vacuity witness at `Unit_sig`.
+
+A same-type iota theorem over the union `HasTypeDep` is false: the old
+`HasType.roll` and `rollDep` read constructor indices differently, and there is
+no conversion rule identifying the two case types.  The theorem is therefore
+stated only for the full-argument convention, with its typing premises explicit.
