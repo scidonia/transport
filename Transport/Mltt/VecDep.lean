@@ -55,7 +55,7 @@ theorem vecDep_cons_hasType :
             simp [VecDep_sig, substMany, Tm.subst] at ha hA
             subst a
             subst A
-            exact HasTypeDep.ofHasType (HasType.var _ 3 (.sort 0) h3)
+            exact HasTypeDep.var _ 3 (.sort 0) h3
         | succ i =>
             simp [VecDep_sig] at ha)
       (by
@@ -65,14 +65,14 @@ theorem vecDep_cons_hasType :
             simp [VecDep_sig, substMany, Tm.subst] at ha hA
             subst a
             subst A
-            exact HasTypeDep.ofHasType (HasType.var _ 2 (.ind 0 []) h2)
+            exact HasTypeDep.var _ 2 (.ind 0 []) h2
         | succ i =>
             cases i with
             | zero =>
                 simp [VecDep_sig, substMany, Tm.subst] at ha hA
                 subst a
                 subst A
-                exact HasTypeDep.ofHasType (HasType.var _ 1 (.var 3) h1)
+                exact HasTypeDep.var _ 1 (.var 3) h1
             | succ i =>
                 simp [VecDep_sig] at ha)
       (by
@@ -83,8 +83,7 @@ theorem vecDep_cons_hasType :
             subst r
             subst idxs
             simpa [VecDep_sig, substMany, Tm.subst] using
-              (HasTypeDep.ofHasType
-                (HasType.var _ 0 (.ind 1 [.var 3, .var 2]) h0))
+              (HasTypeDep.var _ 0 (.ind 1 [.var 3, .var 2]) h0)
         | succ i =>
             simp [VecDep_sig] at hr))
 

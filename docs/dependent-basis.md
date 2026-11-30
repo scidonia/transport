@@ -129,7 +129,7 @@ Transport.Mltt.Scoped.rename_upRenN_of_wellScoped
 Transport.Mltt.Scoped.eq_sig_wellFormed
 Transport.Mltt.Scoped.wellFormedEnv_Eq
 Transport.Mltt.Scoped.substMany_rename_of_wellScoped
-Transport.Mltt.Dependent.unitVal_hasType
+Transport.Mltt.Dependent.unitVal_hasTypeDep
 Transport.Mltt.Dependent.unit_caseDep
 Transport.Mltt.Dependent.Motive.pval_hasType
 Transport.Mltt.Dependent.Motive.unit_caseDep_motive

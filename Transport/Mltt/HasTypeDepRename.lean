@@ -290,9 +290,6 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
         HasTypeDep env Δ (Tm.rename ρ t) (Tm.rename ρ A) := by
     intro Γ t A h
     induction h with
-    | ofHasType h' =>
-        intro ρ Δ hwk
-        exact HasTypeDep.ofHasType (hasType_rename_general hEnv hArity hwk h')
     | var Γ x A hx =>
         intro ρ Δ hwk
         simp only [Tm.rename]

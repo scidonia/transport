@@ -122,22 +122,22 @@ WellFormedEnv env -> Wk ρ Γ Δ -> HasType env Γ t A ->
 HasType env Δ (rename ρ t) (rename ρ A)
 ```
 
-and `HasTypeDep.ofHasType` consumes it.  Migrating `Eq_sig` to `EqDep_sig` is
-still deferred.
+`HasTypeDep` no longer consumes it: the dependent judgment derives its own
+renaming, and the old-judgment embedding is gone.  Migrating `Eq_sig` to
+`EqDep_sig` is still deferred.
 
 The first general step is in place: `WellScoped.mono`, `sigTyListFull`,
 `rollIndexArgsFull`, and their rename lemmas under `WellFormedSigFull`
 (`Transport/Mltt/SigIndexFull.lean`); `sigTyListFull_subst` and
 `rollIndexArgsFull_subst` add the corresponding substitution equations
-(`Transport/Mltt/SigIndexSubst.lean`).  General weakening is next, but it has
-two remaining dependencies:
+(`Transport/Mltt/SigIndexSubst.lean`).  General weakening is next; two
+dependencies were identified:
 
-1. **Base `HasType` weakening.**  `HasTypeDep.ofHasType` embeds the old
-   judgment.  `HasType.roll` now substitutes the full argument list, so the
-   old and dependent rules agree on a roll's result type; the general
-   old-judgment weakening is proved in `HasTypeRenameGeneral.lean`.  What
-   remains is supplying the invariant hypotheses (`WellFormedEnv`,
-   `EnvIndexArity`) at the embedding site.
+1. **Base `HasType` weakening.**  `HasType.roll` now substitutes the full
+   argument list, so the old and dependent rules agree on a roll's result
+   type; the general old-judgment weakening is proved in
+   `HasTypeRenameGeneral.lean`.  The embedding that used to consume it is
+   gone: see "Resolved: the dependent core is self-contained" below.
 2. **Case-motive context weakening.**  `HasTypeDep.caseDep` lives under
    `caseMotiveCtx`; its weakening needs a lemma commuting `ctxExtendMany` and
    `caseMotiveCtx` with a fresh context binder.  The scoped composition lemmas
@@ -259,16 +259,22 @@ The current commits are the start of M1: the uniform signatures and their
 gate are checked; the dependent case and motive are present as a separate
 relation.  `VecDep.cons` is typed through `rollDep`
 (`Transport.Mltt.Conventions.vecDep_cons_hasType`) as a validation witness, not
-a metatheorem.  The next real step is the self-contained core: remove
-`HasTypeDep.ofHasType`.
+a metatheorem.  The dependent core is now self-contained — `HasTypeDep` carries
+its own term formers and `rollDep`/`caseDep`, with no `ofHasType` — so the next
+step is the general weakening statement.
 
 ## 8. Boundary of the current claims
 
 - The old `HasType` has `Eq` `J`/weakening and beta on the function fragment;
   it has a nullary-only `case`; its `roll` reads constructor result indices at
   the full argument list, as `rollDep` does.
-- `HasTypeDep` has a dependent case and `rollDep`, but no own `pi`/`lam`/`app`
-  rules; it depends on `ofHasType`.
+- `HasTypeDep` has its own `var`/`sort`/`pi`/`lam`/`app`/`ind` rules plus
+  `rollDep` and `caseDep`, and no embedding of the old judgment.  Its renaming
+  is `hasTypeDep_rename_general`, under `WellFormedEnv`, `WellFormedEnvFull`,
+  `EnvIndexArity`, and `EnvBranchOrdered`; its substitution,
+  `hasTypeDep_subst_general`, is stated over the dependent context morphism
+  `CtxMapDep`, because the old `CtxMap` types a substituted variable by
+  `HasType` and that is not a `HasTypeDep` derivation.
 - `WellFormedSigFull`/`Conventions.lean` start the uniform convention; four
   signatures and their gates are checked.
 - No conversion, subject reduction, progress, SN, confluence, canonicity,
@@ -316,6 +322,42 @@ no extra hypothesis on the context morphism.  `pi`/`lam` use `CtxMap.extend`;
 `case` extends the morphism through `caseMotiveCtx`; `roll` reads constructor
 result indices at the full argument list and uses the scoped signature lemmas.
 
-The next theorem is `HasTypeDep` substitution over the depth-aware branch
-telescope, using `branchPi_subst` and the full-argument signature substitution
-lemmas.
+`hasTypeDep_subst_general` is that theorem for `HasTypeDep`, over the
+depth-aware branch telescope; its statement is in the resolved section below.
+
+## Resolved: the dependent core is self-contained
+
+`HasTypeDep` in `Transport/Mltt/Dependent.lean` has no `ofHasType`
+constructor: the old judgment is not embedded, and every rule is a dependent
+rule — `var`, `sort`, `pi`, `lam`, `app`, `ind`, `rollDep`, `caseDep`.  The
+examples that used the embedding (`unit_caseDep`, `unit_caseDep_motive`,
+`stepDep_iota_unit`, `vecDep_cons_hasType`) are typed directly through those
+rules, through `unitVal_hasTypeDep` for the unit value.  The old-judgment
+`unitVal_hasType` had no consumer once the embedding was gone and is removed;
+the old `HasType.roll` rule remains exercised by the `J`/case-iota proofs and
+by the old-judgment renaming/substitution theorems.
+
+`hasTypeDep_rename_general` and `hasTypeDep_subst_general` follow by induction
+on the dependent derivation alone:
+
+```text
+WellFormedEnv env
+WellFormedEnvFull env
+EnvIndexArity env
+EnvBranchOrdered env
+Wk ρ Γ Δ                     (renaming)
+CtxMapDep env σ Γ Δ          (substitution)
+HasTypeDep env Γ t A
+--------------------------------
+HasTypeDep env Δ (rename ρ t) (rename ρ A)   (renaming)
+HasTypeDep env Δ (t[σ]) (A[σ])
+```
+
+`CtxMapDep env σ Γ Δ` is
+`∀ x A, ctxLookup Γ x = some A → HasTypeDep env Δ (σ x) (A[σ])`, with
+`CtxMapDep.id` its identity instance.  It is not the old `CtxMap`: the variable
+rule has only the image's dependent typing available, and the old judgment's
+typing of an arbitrary term is not a `HasTypeDep` derivation.  Extending the
+morphism under a binder weakens the tail's derivation with
+`hasTypeDep_rename_general`; `ctxExtendMany_CtxMapDep` and
+`caseMotiveCtx_CtxMapDep` lift it through the telescope and motive contexts.

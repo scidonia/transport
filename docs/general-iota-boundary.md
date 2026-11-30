@@ -31,23 +31,19 @@ full argument-length condition.
 HasType env Γ br (branchPi ...)
 ```
 
-holds.  `HasTypeDep.caseDep` gives the branch at `branchPi` in `HasTypeDep`,
-and `HasTypeDep` has no application or lambda rules; it only embeds `HasType`,
-`rollDep`, and `caseDep`.  The general iota typing theorem therefore needs one
-of:
-
-1. `HasTypeDep` application/lambda rules, with the rename/substitution proofs
-   revalidated for the new cases; or
-2. a separate branch-application judgement for `HasTypeDep`.
-
-`branchApply_hasType` and `substMany args.reverse (branchTy ...)` are the
-correct old-judgment ingredients, not a proof for `HasTypeDep`.
+holds.  `HasTypeDep.caseDep` gives the branch at `branchPi` in `HasTypeDep`.
+`HasTypeDep` now carries its own `lam` and `app` rules and does not embed
+`HasType`; `branchApplyDep_hasType` types `applyMany` over it, so the
+old-judgment `branchApply_hasType` is no longer the only ingredient.  See
+`docs/formalization.md` for the current boundary.
 
 ## Next order
 
-1. Add/choose the `HasTypeDep` function application judgement.
-2. Prove `branchApply_HasTypeDep`.
-3. Define `StepDep env` with the general iota rule.
+1. Add/choose the `HasTypeDep` function application judgement.  Done: `app`
+   and `lam` are `HasTypeDep` constructors.
+2. Prove `branchApply_HasTypeDep`.  Done: `branchApplyDep_hasType`.
+3. Define `StepDep env` with the general iota rule.  Done:
+   `Transport/Mltt/StepDep.lean`.
 4. Prove subject reduction up to conversion for that rule.
 
 Adding the iota rule to `StepConv` now would be untypable and misleading.
@@ -55,10 +51,11 @@ Adding the iota rule to `StepConv` now would be untypable and misleading.
 ## Full-convention restriction
 
 A same-type iota theorem over an arbitrary `HasTypeDep` derivation is not
-immediate: `HasTypeDep` contains both `HasType` and the dependent rules.
+immediate: the old `HasType` and the dependent rules coexist as separate
+relations, and only the dependent one is closed under `lam` and `app`.
 `HasType.roll` and `rollDep` now share the full-argument result-index
-convention, so a roll is typed consistently across the union.  The union
-nevertheless carries both the nullary `HasType.case` and
+convention, so a roll is typed consistently across both.  The two relations
+nevertheless carry different `case` rules, the nullary `HasType.case` and
 `HasTypeDep.caseDep`; their branch types differ (a motive instance against a
 `Π`-telescope), and `HasTypeDepFun` has no conversion rule identifying them.
 

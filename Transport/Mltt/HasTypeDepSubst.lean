@@ -1,4 +1,5 @@
 import Transport.Mltt.BranchPiSubst
+import Transport.Mltt.HasTypeDepRename
 import Transport.Mltt.HasTypeSubstGeneral
 
 set_option linter.deprecated false
@@ -6,18 +7,25 @@ set_option linter.deprecated false
 /-!
 # Substitution for dependent elimination
 
-`HasTypeDep` adds the dependent `roll` and `case` rules to `HasType`.  This
-file shows that a typed context morphism `CtxMap env σ Γ Δ` transports a
-derivation across substitution: substituting every term by `σ` gives a
-derivation in `Δ` at the substituted term and type.
+`HasTypeDep` carries its own core term formers, its own `rollDep`, and
+`caseDep`.  This file shows that a typed context morphism
+`CtxMapDep env σ Γ Δ` transports a derivation across substitution:
+substituting every term by `σ` gives a derivation in `Δ` at the substituted
+term and type.
 
-The embedded `HasType` derivation is handled by `hasType_subst_general`.  The
-`rollDep` rule substitutes the whole argument list into the constructor result
-indices, so `WellFormedEnvFull` scopes those indices and lets the argument-list
-equality go through.  The `caseDep` rule lifts the substitution through the
-case-motive context with `caseMotiveCtx_CtxMap`, and rewrites each branch's
-`branchPi` telescope with `branchPi_subst`, which is where the branch-ordering
-invariant `EnvBranchOrdered` and the result-index arity `EnvIndexArity` enter.
+The morphism names a `HasTypeDep` derivation for each variable's image, which
+is why it is not the old `CtxMap`: the old judgment's typing of an arbitrary
+substituted term is not a `HasTypeDep` derivation, and the variable rule is
+where the two relations would otherwise have to meet.
+
+The `rollDep` rule substitutes the whole argument list into the constructor
+result indices, so `WellFormedEnvFull` scopes those indices and lets the
+argument-list equality go through.  The `caseDep` rule lifts the morphism
+through the case-motive context with `caseMotiveCtx_CtxMapDep`, and rewrites
+each branch's `branchPi` telescope with `branchPi_subst`, which is where the
+branch-ordering invariant `EnvBranchOrdered` and the result-index arity
+`EnvIndexArity` enter.  Extending the morphism under a binder weakens the
+tail's derivation with `hasTypeDep_rename_general`.
 -/
 
 namespace Transport.Mltt.Dependent
@@ -28,23 +36,125 @@ open Transport.Mltt.Weaken
 open Transport.Mltt.Subst
 open Transport.Mltt.Conventions
 
+/-! ## A dependent context morphism -/
+
+/-- A typed context morphism for `HasTypeDep`: every variable of `Γ` has an
+image in `Δ` at the substituted type, typed by the dependent judgment. -/
+def CtxMapDep (env : Env) (σ : Nat → Tm) (Γ Δ : Ctx) : Prop :=
+  ∀ x A, ctxLookup Γ x = some A → HasTypeDep env Δ (σ x) (Tm.subst σ A)
+
+/-- The identity dependent context morphism: the variable rule plus
+`subst_var`. -/
+theorem CtxMapDep.id (env : Env) (Γ : Ctx) : CtxMapDep env Tm.var Γ Γ := by
+  intro x A hx
+  simpa [subst_var] using HasTypeDep.var (env := env) Γ x A hx
+
+/-- The morphism extends under a binder: the fresh variable is mapped to
+itself at the substituted binder type, and the previous variables are shifted
+past the new binder at the weakening `Tm.shift 1 0`. -/
+theorem CtxMapDep.extend {env : Env} {σ : Nat → Tm} {Γ Δ : Ctx} {A : Tm}
+    (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
+    (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
+    (h : CtxMapDep env σ Γ Δ) :
+    CtxMapDep env (Tm.upSub σ) (A :: Γ) (Tm.subst σ A :: Δ) := by
+  intro x A' hx
+  cases x with
+  | zero =>
+      simp only [ctxLookup, Option.some.injEq] at hx
+      subst hx
+      have h0 : Tm.upSub σ 0 = Tm.var 0 := rfl
+      rw [h0, subst_upSub_shift]
+      exact HasTypeDep.var _ 0 _ rfl
+  | succ y =>
+      simp only [ctxLookup] at hx
+      cases hl : ctxLookup Γ y with
+      | none => simp [hl] at hx
+      | some A0 =>
+          simp [hl] at hx
+          subst hx
+          have hbase : HasTypeDep env Δ (σ y) (Tm.subst σ A0) := h y A0 hl
+          have hshift := hasTypeDep_rename_general (env := env) hEnv hFull hArity
+            hOrder (Wk_insert_front (Tm.subst σ A) Δ) hbase
+          have hshift' : HasTypeDep env (Tm.subst σ A :: Δ)
+              (Tm.shift 1 0 (σ y)) (Tm.shift 1 0 (Tm.subst σ A0)) := by
+            simpa [Tm.shift] using hshift
+          simpa [Tm.upSub, subst_upSub_shift] using hshift'
+
+/-- The morphism lifts through a telescope of binders, shifting every image. -/
+theorem ctxExtendMany_CtxMapDep {env : Env} (hEnv : WellFormedEnv env)
+    (hFull : WellFormedEnvFull env) (hArity : EnvIndexArity env)
+    (hOrder : EnvBranchOrdered env) (As : List Tm) :
+    ∀ {σ : Nat → Tm} {Γ Δ : Ctx}, CtxMapDep env σ Γ Δ →
+      CtxMapDep env (Tm.upSubN As.length σ) (ctxExtendMany Γ As)
+        (ctxExtendMany Δ (As.map (Tm.subst σ))) := by
+  induction As using list_length_induction with
+  | _ As ih =>
+    intro σ Γ Δ h
+    cases As with
+    | nil => simpa [ctxExtendMany, Tm.upSubN] using h
+    | cons A As =>
+      simp only [ctxExtendMany, ctxExtend, List.map_cons, List.length_cons]
+      have hlist : (List.map (Tm.shift 1 0) As).map (Tm.subst (Tm.upSub σ))
+          = (As.map (Tm.subst σ)).map (Tm.shift 1 0) := by
+        rw [List.map_map, List.map_map]
+        apply List.map_congr_left
+        intro a _
+        exact subst_upSub_shift σ a
+      rw [← hlist]
+      have hm : (List.map (Tm.shift 1 0) As).length < (A :: As).length := by simp
+      have hIH := ih (List.map (Tm.shift 1 0) As) hm
+        (σ := Tm.upSub σ) (Γ := A :: Γ) (Δ := Tm.subst σ A :: Δ)
+        (CtxMapDep.extend hEnv hFull hArity hOrder h)
+      simp only [List.length_map] at hIH
+      rw [upSubN_upSub] at hIH
+      exact hIH
+
+/-- The morphism lifts through the case-motive context, whose index binders
+are shifted as they are added. -/
+theorem caseMotiveCtx_CtxMapDep {env : Env} (hEnv : WellFormedEnv env)
+    (hFull : WellFormedEnvFull env) (hArity : EnvIndexArity env)
+    (hOrder : EnvBranchOrdered env) {σ : Nat → Tm} {Γ Δ : Ctx}
+    (h : CtxMapDep env σ Γ Δ) {I : Nat} {sig : IndSig}
+    (hsig : lookupIndStrict env I = some sig) (args : List Tm)
+    (hlen : args.length = sig.params.length + sig.indices.length) :
+    CtxMapDep env (Tm.upSubN (sig.indices.length + 1) σ)
+      (caseMotiveCtx Γ I sig (args.take sig.params.length))
+      (caseMotiveCtx Δ I sig ((args.take sig.params.length).map (Tm.subst σ))) := by
+  have hwf : WellFormedSig sig := hEnv I sig (lookupInd_of_lookupIndStrict hsig)
+  have hidx : (sig.indices.map (substParams (args.take sig.params.length))).map
+        (Tm.subst σ)
+      = sig.indices.map (substParams ((args.take sig.params.length).map (Tm.subst σ))) := by
+    rw [List.map_map]
+    have h' := sigIndices_subst sig hwf args (by omega) σ
+    rw [List.map_map, ← List.map_take] at h'
+    exact h'.symm
+  have hIdx := ctxExtendMany_CtxMapDep hEnv hFull hArity hOrder
+    (sig.indices.map (substParams (args.take sig.params.length))) h
+  simp only [List.length_map] at hIdx
+  rw [hidx] at hIdx
+  have hstep := CtxMapDep.extend
+    (A := .ind I ((args.take sig.params.length).map (Tm.shift sig.indices.length 0) ++
+      (List.range sig.indices.length).reverse.map Tm.var))
+    hEnv hFull hArity hOrder hIdx
+  rw [subst_caseScrutType] at hstep
+  rw [show Tm.upSubN (sig.indices.length + 1) σ
+        = Tm.upSub (Tm.upSubN sig.indices.length σ) from rfl]
+  simpa only [caseMotiveCtx, ctxExtend] using hstep
+
 theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
     (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
     (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
-    (hσ : CtxMap env σ Γ Δ)
+    (hσ : CtxMapDep env σ Γ Δ)
     {t A : Tm} (h : HasTypeDep env Γ t A) :
     HasTypeDep env Δ (Tm.subst σ t) (Tm.subst σ A) := by
   have key : ∀ {Γ : Ctx} {t A : Tm}, HasTypeDep env Γ t A →
-      ∀ (σ : Nat → Tm) (Δ : Ctx), CtxMap env σ Γ Δ →
+      ∀ (σ : Nat → Tm) (Δ : Ctx), CtxMapDep env σ Γ Δ →
         HasTypeDep env Δ (Tm.subst σ t) (Tm.subst σ A) := by
     intro Γ t A h
     induction h with
-    | ofHasType h' =>
-        intro σ Δ hσ
-        exact HasTypeDep.ofHasType (hasType_subst_general hEnv hArity hσ h')
     | var Γ x A hx =>
         intro σ Δ hσ
-        simpa [Tm.subst] using HasTypeDep.ofHasType (hσ x A hx)
+        simpa [Tm.subst] using hσ x A hx
     | sort Γ i =>
         intro σ Δ _
         simpa [Tm.subst] using HasTypeDep.sort (env := env) Δ i
@@ -56,7 +166,7 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have h2 : HasTypeDep env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) B)
             (.sort j) := by
           simpa [Tm.subst] using ihB (Tm.upSub σ) (Tm.subst σ A :: Δ)
-            (CtxMap.extend hEnv hArity hσ)
+            (CtxMapDep.extend hEnv hFull hArity hOrder hσ)
         exact HasTypeDep.pi Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) i j h1 h2
     | lam Γ A t B i hA ht ihA iht =>
         intro σ Δ hσ
@@ -66,7 +176,7 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have h2 : HasTypeDep env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) t)
             (Tm.subst (Tm.upSub σ) B) := by
           simpa [Tm.subst] using iht (Tm.upSub σ) (Tm.subst σ A :: Δ)
-            (CtxMap.extend hEnv hArity hσ)
+            (CtxMapDep.extend hEnv hFull hArity hOrder hσ)
         exact HasTypeDep.lam Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) t)
           (Tm.subst (Tm.upSub σ) B) i h1 h2
     | app Γ t u A B ht hu iht ihu =>
@@ -215,11 +325,11 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
             (caseMotiveCtx Δ I sig
               (List.take sig.params.length (List.map (Tm.subst σ) args)))
             (Tm.subst (Tm.upSubN (n + 1) σ) C) (.sort i) := by
-          have hm : CtxMap env (Tm.upSubN (n + 1) σ)
+          have hm : CtxMapDep env (Tm.upSubN (n + 1) σ)
               (caseMotiveCtx Γ I sig (List.take sig.params.length args))
               (caseMotiveCtx Δ I sig
                 (List.take sig.params.length (List.map (Tm.subst σ) args))) := by
-            have h' := caseMotiveCtx_CtxMap hEnv hArity hσ hsig args hlen
+            have h' := caseMotiveCtx_CtxMapDep hEnv hFull hArity hOrder hσ hsig args hlen
             rw [← hn] at h'
             rwa [List.map_take] at h'
           simpa [Tm.subst] using ihmotive (Tm.upSubN (n + 1) σ) _ hm

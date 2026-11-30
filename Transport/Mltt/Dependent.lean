@@ -19,13 +19,15 @@ the constructor's result indices and the `roll` term, the non-recursive case
 branch `Π Δ_i. P u_i (c_i Δ_i)`.
 
 The relation is separate from `HasType` so the existing Eq weakening and beta
-proofs keep their current induction.  `ofHasType` embeds the old judgment.
-The term formers `var`, `sort`, `pi`, `lam`, `app`, and `ind` are also
-constructors of their own, with `HasTypeDep` premises, so a derivation need
-not pass through `ofHasType` at each step.  `caseDep` adds the dependent case.
-Renaming is proved in
+proofs keep their current induction.  Its core is its own: `var`, `sort`,
+`pi`, `lam`, `app`, and `ind` carry `HasTypeDep` premises, and `rollDep` and
+`caseDep` add the dependent eliminators.  A derivation therefore never passes
+through the old judgment.  Renaming is proved in
 `Transport.Mltt.HasTypeDepRename`, under the telescope-ordering invariant
-`EnvBranchOrdered` that the depth-aware reading needs.
+`EnvBranchOrdered` that the depth-aware reading needs.  Substitution is in
+`Transport.Mltt.HasTypeDepSubst`, over a dependent context morphism: the old
+`CtxMap` types a substituted variable by `HasType`, which is not a
+`HasTypeDep` derivation.
 -/
 
 namespace Transport.Mltt.Dependent
@@ -105,7 +107,6 @@ def branchLam (I : Nat) (ctor : CtorSig) (params : List Tm) (br : Tm) : Tm :=
 
 /-- Typing with dependent elimination. -/
 inductive HasTypeDep (env : Env) : Ctx → Tm → Tm → Prop
-  | ofHasType {Γ : Ctx} {t A : Tm} : HasType env Γ t A → HasTypeDep env Γ t A
   | var (Γ : Ctx) (x : Nat) (A : Tm) :
       ctxLookup Γ x = some A →
       HasTypeDep env Γ (.var x) A
@@ -189,12 +190,14 @@ def Unit_sig : IndSig where
 
 def unitVal : Tm := .roll 0 0 [.sort 0]
 
-theorem unitVal_hasType : HasType [Unit_sig] [] unitVal (.ind 0 []) := by
+/-- `unitVal` under the dependent `roll` rule. -/
+theorem unitVal_hasTypeDep : HasTypeDep [Unit_sig] [] unitVal (.ind 0 []) := by
   have hpos : strictlyPositive 0 Unit_sig = true := by
     simp [strictlyPositive, occursInd, occursIndFuel, Tm.size, Unit_sig]
   have hlook : lookupIndStrict [Unit_sig] 0 = some Unit_sig := by
     simp [lookupIndStrict, lookupInd, lookup, hpos]
-  refine HasType.roll [] 0 Unit_sig 0 (Unit_sig.ctors[0]) [.sort 0] hlook ?_ ?_ ?_ ?_ ?_
+  refine HasTypeDep.rollDep [] 0 Unit_sig 0 (Unit_sig.ctors[0]) [.sort 0]
+    hlook ?_ ?_ ?_ ?_ ?_
   · rfl
   · rfl
   · intro i a A ha _
@@ -205,7 +208,7 @@ theorem unitVal_hasType : HasType [Unit_sig] [] unitVal (.ind 0 []) := by
         simp [Unit_sig, substMany, Tm.subst] at ha hA
         subst a
         subst A
-        exact HasType.sort [] 0
+        exact HasTypeDep.sort [] 0
     | succ i =>
         simp [Unit_sig] at ha
   · intro i r idxs _ hidx
@@ -223,10 +226,10 @@ theorem unit_caseDep :
     (HasTypeDep.caseDep [] 0 0 Unit_sig unitVal (.sort 1)
       [branchLam 0 (Unit_sig.ctors[0]) [] (.sort 0)] 2 []
       hlook rfl rfl
-      (HasTypeDep.ofHasType unitVal_hasType)
-      (HasTypeDep.ofHasType (HasType.sort (env := [Unit_sig])
+      unitVal_hasTypeDep
+      (HasTypeDep.sort (env := [Unit_sig])
         (caseMotiveCtx [] 0 Unit_sig
-          (List.take Unit_sig.params.length ([] : List Tm))) 1))
+          (List.take Unit_sig.params.length ([] : List Tm))) 1)
       rfl
       (by
         intro c ctor br hctor hbr
@@ -240,10 +243,9 @@ theorem unit_caseDep :
               branchTys, branchTysAux, branchTy, branchVars, branchEntry,
               branchDepthSub, substMany, Tm.subst, Tm.shift, Tm.rename,
               Tm.shiftSub, Unit_sig]
-              using (HasTypeDep.ofHasType
-                (HasType.lam (env := [Unit_sig]) [] (.sort 1) (.sort 0) (.sort 1) 2
-                  (HasType.sort [] 1)
-                  (HasType.sort [.sort 1] 0)))
+              using (HasTypeDep.lam (env := [Unit_sig]) [] (.sort 1) (.sort 0) (.sort 1) 2
+                (HasTypeDep.sort [] 1)
+                (HasTypeDep.sort [.sort 1] 0))
         | succ c =>
             simp [Unit_sig, lookupCtor, lookup] at hctor))
 

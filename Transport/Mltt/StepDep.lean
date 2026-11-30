@@ -632,7 +632,7 @@ theorem stepDep_iota_unit :
         simp only [List.getElem?_cons_zero, Option.some.injEq] at hA
         subst hA
         simpa [substMany, Tm.subst] using
-          (HasTypeDep.ofHasType (HasType.sort (env := [Unit_sig]) (Γ := []) 0))
+          (HasTypeDep.sort (env := [Unit_sig]) (Γ := []) 0)
     | succ k =>
         simp only [Unit_sig, List.length_nil, List.drop_zero,
           List.getElem?_cons_succ] at ha
@@ -641,10 +641,9 @@ theorem stepDep_iota_unit :
     (hlook := hlook) (hctor := hctor)
     (hlen := by simp [Unit_sig]) (hbr := hbr) (hn := rfl)
     (harity := by simp [Unit_sig])
-    (hroll := HasTypeDep.ofHasType unitVal_hasType)
-    (hmotive := HasTypeDep.ofHasType
-      (HasType.sort (env := [Unit_sig])
-        (Γ := caseMotiveCtx [] 0 Unit_sig ([] : List Tm)) 1))
+    (hroll := unitVal_hasTypeDep)
+    (hmotive := HasTypeDep.sort (env := [Unit_sig])
+      (Γ := caseMotiveCtx [] 0 Unit_sig ([] : List Tm)) 1)
     (hbrs := by simp [unitIotaBrs, Unit_sig])
     (hbranch := by
       intro c' ctor' br' hc' hb'
@@ -659,9 +658,8 @@ theorem stepDep_iota_unit :
           simpa [branchPi, branchPiAux, branchRawTys, branchTy, branchVars,
             branchEntry, branchDepthSub, substMany, Tm.subst, Tm.shift, Tm.rename,
             Tm.shiftSub, List.take, Unit_sig] using
-            (HasTypeDep.ofHasType
-              (HasType.lam (env := [Unit_sig]) (Γ := []) (.sort 1) (.sort 0)
-                (.sort 1) 2 (HasType.sort [] 1) (HasType.sort [.sort 1] 0)))
+            (HasTypeDep.lam (env := [Unit_sig]) (Γ := []) (.sort 1) (.sort 0)
+              (.sort 1) 2 (HasTypeDep.sort [] 1) (HasTypeDep.sort [.sort 1] 0))
       | succ c'' => simp [lookupCtor, lookup, Unit_sig] at hc')
     (hidx := by intro d hd; simp [Unit_sig] at hd)
     (hargs := hargs)
