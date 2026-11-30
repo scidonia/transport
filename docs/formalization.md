@@ -398,3 +398,26 @@ and proves `branchApply_hasType`.  The argument at position `i` is typed at
 `substMany (args.take i).reverse A`, and the result is
 `substMany args.reverse (branchTy …)`; the literal uninstantiated forms are
 false for dependent constructor arguments.
+
+## Computation and conversion layer
+
+- `Transport/Mltt/Step.lean`: head `Step` (beta, fixed-domain piB, lam,
+  function-position app) and `step_preserves_hasType` on `Simple`.
+- `Transport/Mltt/Conv.lean`: `StepStar`, `stepStar_preserves_hasType`, and
+  `Conv` as the equivalence closure of `Step`.
+- `Transport/Mltt/StepSubst.lean`: `step_subst`/`stepStar_subst`.
+- `Transport/Mltt/StepConv.lean`: `StepConv` with `appArg`, `ConvFull`, and
+  `HasTypeConv`; `stepConv_hasType_conv` is subject reduction up to conversion
+  with the missing substitution congruence explicit.
+- `Transport/Mltt/ConvSubst0.lean`: `stepConv_subst0` via the beta-preimage,
+  and the closed `stepConv_hasType_conv_closed`.
+- `Transport/Mltt/CaseIota.lean`: nullary `case`/`roll` iota and
+  `caseIota_preserves_hasType`.
+- `Transport/Mltt/JIota.lean`: a J/refl telescope instantiation and its iota
+  typing witness.
+- `Transport/Mltt/BranchApply.lean`: left-to-right branch application and
+  `branchApply_hasType` for the old judgment.
+
+General constructor iota remains blocked on a dependent function/application
+judgment and a signature-indexed step relation, as recorded in
+`docs/general-iota-boundary.md`.
