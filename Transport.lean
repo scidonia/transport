@@ -53,3 +53,4 @@ import Transport.Mltt.StepDep
 import Transport.Mltt.VecDep
 import Transport.Mltt.BetaDep
 import Transport.Mltt.StepDepConv
+import Transport.Mltt.HasTypeDepConv
