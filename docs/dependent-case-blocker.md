@@ -1,5 +1,7 @@
 # The `caseDep` renaming blocker
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 `HasTypeDep` weakening/renaming is **false as stated** for non-nullary
 constructors.  The obstruction is the `caseDep` branch rule, not the motive
 context.

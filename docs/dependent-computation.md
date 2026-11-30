@@ -1,5 +1,7 @@
 # Dependent computation layer
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 ## Completed
 
 - `StepDep.iota`: signature-indexed constructor iota.

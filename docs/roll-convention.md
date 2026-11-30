@@ -1,5 +1,7 @@
 # Roll result-index convention
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 This note records the convention for a constructor's result indices in `roll`
 and the consequences for the transport metatheory.  It is a design record; it
 is not a proof.

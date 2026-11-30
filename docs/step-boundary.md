@@ -1,5 +1,7 @@
 # Head-step boundary
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 `Transport/Mltt/Step.lean` defines the largest same-type head-step relation on
 the simple fragment:
 

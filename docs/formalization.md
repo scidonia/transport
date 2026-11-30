@@ -1,5 +1,7 @@
 # Formalisation map
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 This page records what the Lean development actually contains, which hypothesis
 each theorem needs, and where the boundary of the mechanised result is.  The
 problem statement is [transport-mltt.md](transport-mltt.md); the paper plan is

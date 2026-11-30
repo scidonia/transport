@@ -1,5 +1,7 @@
 # Characterising MLTT: programme
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 The current development is a fragment: a well-scoped indexed syntax, a
 dependent case with constructor telescopes, uniform signatures for
 `Nat`/`Vec`/`Fin`/`Eq`, and a positivity gate.  A complete characterisation of
@@ -47,9 +49,9 @@ with:
 - a recursor `rec` with induction hypotheses, not only `case`;
 - the identity type as an inductive family or a primitive with `J`.
 
-The current `HasType`/`HasTypeDep` split is transitional.  The target is one
-`HasType` over the uniform convention; the old `Eq` proofs become validation
-tests for the new core, not a parallel theory.
+The split is resolved: `HasType` is the single core over the uniform
+convention; the old `Eq` proofs are validation tests for it.  The former
+`HasTypeDep` is removed.
 
 ## 3. Layers and current status
 
@@ -246,7 +248,7 @@ obligations (T1--T10) and their current status are in §13 of that note.
 
 | milestone | acceptance |
 | --- | --- |
-| M1 | self-contained `HasType` over the uniform core, with `rollDep`/`caseDep` and no `ofHasType` dependency |
+| M1 | single self-contained `HasType` over the uniform core, with full-argument `roll` and `branchPi` `case` |
 | M2 | a `Vec`/`Fin` case validation witness; no general recursor yet |
 | M3 | `Conv` and typing up to conversion; beta/J/case subject reduction (dependent beta and the StepDep beta rule done) |
 | M4 | general weakening/substitution; telescope contexts |

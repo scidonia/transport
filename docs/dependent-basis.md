@@ -1,5 +1,7 @@
 # Dependent basis: the metatheory a full supercompiler needs
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 The transport theorem is the correctness condition for a supercompiler on
 Martin-Löf type theory.  It is not the supercompiler.  This note records the
 metatheory that a full dependent supercompiler requires, what the current

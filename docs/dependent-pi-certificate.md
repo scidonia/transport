@@ -1,5 +1,7 @@
 # Certificates at a heterogeneous dependent function type
 
+> **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
+
 The nondependent `arr A A` certificate is the special case.  For a dependent
 Π type the certificate is a **dependent function**, not a single relation on a
 fixed result.

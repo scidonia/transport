@@ -8,7 +8,7 @@ program in a translated context and at a translated type.  The question this
 repository formalises is what it means for that residual program to have the
 source type, and what has to be proved for the replacement to be sound.
 
-The general theorem is [docs/general-transport.md](docs/general-transport.md).
+The single typing core is [docs/single-core.md](docs/single-core.md).  The general theorem is [docs/general-transport.md](docs/general-transport.md).
 The roll-convention decision is [docs/roll-convention.md](docs/roll-convention.md).
 The dependent-case blocker is [docs/dependent-case-blocker.md](docs/dependent-case-blocker.md).
 The problem statement is [docs/transport-mltt.md](docs/transport-mltt.md).  The
