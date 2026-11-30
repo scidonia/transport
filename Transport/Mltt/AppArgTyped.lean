@@ -10,7 +10,7 @@ argument conversion inside the fixed family `B`.
 
 The step alone does not supply a typing for the reduct, so the statement is
 conditional on `u'` being typed at `A`; the typing of `app f u'` is then the
-ordinary `HasTypeDep.app` rule, and the result type is transported along the
+ordinary `HasType.app` rule, and the result type is transported along the
 argument conversion.  No `case` scrutinee step or other contextual position is
 covered here.
 -/
@@ -21,11 +21,11 @@ namespace Transport.Mltt.Dependent
 step is typed, up to conversion, at the original result type `subst0 u B`. -/
 theorem appArg_hasTypeConv
     {env : Env} {Γ : Ctx} {f u u' A B : Tm}
-    (hf : HasTypeDep env Γ f (.pi A B))
-    (hu' : HasTypeDep env Γ u' A)
+    (hf : HasType env Γ f (.pi A B))
+    (hu' : HasType env Γ u' A)
     (hstep : StepDepCtx env u u') :
     HasTypeDepConv env Γ (.app f u') (Tm.subst0 u B) :=
-  .conv (.ofHasTypeDep (.app Γ f u' A B hf hu'))
+  .conv (.ofHasType (.app Γ f u' A B hf hu'))
     (.symm (StepDepConv.subst0 hstep.toConv))
 
 end Transport.Mltt.Dependent

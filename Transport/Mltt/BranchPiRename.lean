@@ -6,7 +6,7 @@ set_option linter.deprecated false
 # Renaming the depth-aware branch telescope
 
 `Tm.rename` lifts the branch telescope one binder at a time, while both
-`HasType.case` and `HasTypeDep.caseDep` type each branch at
+`HasType.case` and `HasType.case` type each branch at
 `branchPi I c ctor params C`.  The telescope therefore reads its entry at
 position `j` at depth `j` — the data parameters at that depth and the earlier
 arguments as binders — and its tail at depth `L`.

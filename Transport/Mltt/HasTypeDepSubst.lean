@@ -7,20 +7,17 @@ set_option linter.deprecated false
 /-!
 # Substitution for dependent elimination
 
-`HasTypeDep` carries its own core term formers, its own `rollDep`, and
-`caseDep`.  This file shows that a typed context morphism
-`CtxMapDep env σ Γ Δ` transports a derivation across substitution:
-substituting every term by `σ` gives a derivation in `Δ` at the substituted
-term and type.
+The core judgment carries `roll` and `case`.  This file shows that a typed
+context morphism `CtxMapDep env σ Γ Δ` transports a derivation across
+substitution: substituting every term by `σ` gives a derivation in `Δ` at the
+substituted term and type.
 
-The morphism names a `HasTypeDep` derivation for each variable's image, which
-is why it is not the old `CtxMap`: the old judgment's typing of an arbitrary
-substituted term is not a `HasTypeDep` derivation, and the variable rule is
-where the two relations would otherwise have to meet.
+The morphism names a `HasType` derivation for each variable's image, so its
+obligation is the typed-image obligation `CtxMap` states.
 
-The `rollDep` rule substitutes the whole argument list into the constructor
+The `roll` rule substitutes the whole argument list into the constructor
 result indices, so `WellFormedEnvFull` scopes those indices and lets the
-argument-list equality go through.  The `caseDep` rule lifts the morphism
+argument-list equality go through.  The `case` rule lifts the morphism
 through the case-motive context with `caseMotiveCtx_CtxMapDep`, and rewrites
 each branch's `branchPi` telescope with `branchPi_subst`, which is where the
 branch-ordering invariant `EnvBranchOrdered` and the result-index arity
@@ -38,16 +35,16 @@ open Transport.Mltt.Conventions
 
 /-! ## A dependent context morphism -/
 
-/-- A typed context morphism for `HasTypeDep`: every variable of `Γ` has an
-image in `Δ` at the substituted type, typed by the dependent judgment. -/
+/-- A typed context morphism for `HasType`: every variable of `Γ` has an
+image in `Δ` at the substituted type, typed by the same judgment. -/
 def CtxMapDep (env : Env) (σ : Nat → Tm) (Γ Δ : Ctx) : Prop :=
-  ∀ x A, ctxLookup Γ x = some A → HasTypeDep env Δ (σ x) (Tm.subst σ A)
+  ∀ x A, ctxLookup Γ x = some A → HasType env Δ (σ x) (Tm.subst σ A)
 
 /-- The identity dependent context morphism: the variable rule plus
 `subst_var`. -/
 theorem CtxMapDep.id (env : Env) (Γ : Ctx) : CtxMapDep env Tm.var Γ Γ := by
   intro x A hx
-  simpa [subst_var] using HasTypeDep.var (env := env) Γ x A hx
+  simpa [subst_var] using HasType.var (env := env) Γ x A hx
 
 /-- The morphism extends under a binder: the fresh variable is mapped to
 itself at the substituted binder type, and the previous variables are shifted
@@ -64,7 +61,7 @@ theorem CtxMapDep.extend {env : Env} {σ : Nat → Tm} {Γ Δ : Ctx} {A : Tm}
       subst hx
       have h0 : Tm.upSub σ 0 = Tm.var 0 := rfl
       rw [h0, subst_upSub_shift]
-      exact HasTypeDep.var _ 0 _ rfl
+      exact HasType.var _ 0 _ rfl
   | succ y =>
       simp only [ctxLookup] at hx
       cases hl : ctxLookup Γ y with
@@ -72,10 +69,10 @@ theorem CtxMapDep.extend {env : Env} {σ : Nat → Tm} {Γ Δ : Ctx} {A : Tm}
       | some A0 =>
           simp [hl] at hx
           subst hx
-          have hbase : HasTypeDep env Δ (σ y) (Tm.subst σ A0) := h y A0 hl
+          have hbase : HasType env Δ (σ y) (Tm.subst σ A0) := h y A0 hl
           have hshift := hasTypeDep_rename_general (env := env) hEnv hFull hArity
             hOrder (Wk_insert_front (Tm.subst σ A) Δ) hbase
-          have hshift' : HasTypeDep env (Tm.subst σ A :: Δ)
+          have hshift' : HasType env (Tm.subst σ A :: Δ)
               (Tm.shift 1 0 (σ y)) (Tm.shift 1 0 (Tm.subst σ A0)) := by
             simpa [Tm.shift] using hshift
           simpa [Tm.upSub, subst_upSub_shift] using hshift'
@@ -145,11 +142,11 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
     (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
     (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
     (hσ : CtxMapDep env σ Γ Δ)
-    {t A : Tm} (h : HasTypeDep env Γ t A) :
-    HasTypeDep env Δ (Tm.subst σ t) (Tm.subst σ A) := by
-  have key : ∀ {Γ : Ctx} {t A : Tm}, HasTypeDep env Γ t A →
+    {t A : Tm} (h : HasType env Γ t A) :
+    HasType env Δ (Tm.subst σ t) (Tm.subst σ A) := by
+  have key : ∀ {Γ : Ctx} {t A : Tm}, HasType env Γ t A →
       ∀ (σ : Nat → Tm) (Δ : Ctx), CtxMapDep env σ Γ Δ →
-        HasTypeDep env Δ (Tm.subst σ t) (Tm.subst σ A) := by
+        HasType env Δ (Tm.subst σ t) (Tm.subst σ A) := by
     intro Γ t A h
     induction h with
     | var Γ x A hx =>
@@ -157,38 +154,38 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         simpa [Tm.subst] using hσ x A hx
     | sort Γ i =>
         intro σ Δ _
-        simpa [Tm.subst] using HasTypeDep.sort (env := env) Δ i
+        simpa [Tm.subst] using HasType.sort (env := env) Δ i
     | pi Γ A B i j hA hB ihA ihB =>
         intro σ Δ hσ
         simp only [Tm.subst]
-        have h1 : HasTypeDep env Δ (Tm.subst σ A) (.sort i) := by
+        have h1 : HasType env Δ (Tm.subst σ A) (.sort i) := by
           simpa [Tm.subst] using ihA σ Δ hσ
-        have h2 : HasTypeDep env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) B)
+        have h2 : HasType env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) B)
             (.sort j) := by
           simpa [Tm.subst] using ihB (Tm.upSub σ) (Tm.subst σ A :: Δ)
             (CtxMapDep.extend hEnv hFull hArity hOrder hσ)
-        exact HasTypeDep.pi Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) i j h1 h2
+        exact HasType.pi Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) i j h1 h2
     | lam Γ A t B i hA ht ihA iht =>
         intro σ Δ hσ
         simp only [Tm.subst]
-        have h1 : HasTypeDep env Δ (Tm.subst σ A) (.sort i) := by
+        have h1 : HasType env Δ (Tm.subst σ A) (.sort i) := by
           simpa [Tm.subst] using ihA σ Δ hσ
-        have h2 : HasTypeDep env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) t)
+        have h2 : HasType env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) t)
             (Tm.subst (Tm.upSub σ) B) := by
           simpa [Tm.subst] using iht (Tm.upSub σ) (Tm.subst σ A :: Δ)
             (CtxMapDep.extend hEnv hFull hArity hOrder hσ)
-        exact HasTypeDep.lam Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) t)
+        exact HasType.lam Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) t)
           (Tm.subst (Tm.upSub σ) B) i h1 h2
     | app Γ t u A B ht hu iht ihu =>
         intro σ Δ hσ
         simp only [Tm.subst]
-        have h1 : HasTypeDep env Δ (Tm.subst σ t)
+        have h1 : HasType env Δ (Tm.subst σ t)
             (.pi (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B)) := by
           simpa [Tm.subst] using iht σ Δ hσ
-        have h2 : HasTypeDep env Δ (Tm.subst σ u) (Tm.subst σ A) := by
+        have h2 : HasType env Δ (Tm.subst σ u) (Tm.subst σ A) := by
           simpa [Tm.subst] using ihu σ Δ hσ
         rw [subst_subst0]
-        exact HasTypeDep.app Δ (Tm.subst σ t) (Tm.subst σ u)
+        exact HasType.app Δ (Tm.subst σ t) (Tm.subst σ u)
           (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) h1 h2
     | ind Γ I sig args hsig hlen hargs ihargs =>
         intro σ Δ hσ
@@ -204,7 +201,7 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
                 (List.map (substMany args) sig.params ++
                   List.map (substParams (List.take sig.params.length args)) sig.indices) := by
           rw [List.map_append, hparams, hidxs]
-        refine HasTypeDep.ind Δ I sig (List.map (Tm.subst σ) args) hsig ?_ ?_
+        refine HasType.ind Δ I sig (List.map (Tm.subst σ) args) hsig ?_ ?_
         · simp only [List.length_map]; omega
         · intro i a A ha hA
           rw [hsplit, List.getElem?_map] at hA
@@ -222,7 +219,7 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
                   cases ha
                   cases hA
                   exact h1
-    | rollDep Γ I sig c ctor args hsig hctor hlen hp hct hrec ihp ihct ihrec =>
+    | roll Γ I sig c ctor args hsig hctor hlen hp hct hrec ihp ihct ihrec =>
         intro σ Δ hσ
         simp only [Tm.subst]
         have hwf : WellFormedSig sig := hEnv I sig (lookupInd_of_lookupIndStrict hsig)
@@ -243,7 +240,7 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
           exact (substMany_subst_of_wellScoped σ args d
             (by rw [hlen]; exact (hwfFull.2.2 ctor hmem).2.1 d hd)).symm
         rw [hgoal]
-        refine HasTypeDep.rollDep Δ I sig c ctor (List.map (Tm.subst σ) args)
+        refine HasType.roll Δ I sig c ctor (List.map (Tm.subst σ) args)
           hsig hctor hlen' ?_ ?_ ?_
         · intro i a A ha hA
           have hpEq := sigParams_subst sig hwf args (by omega) σ
@@ -302,13 +299,13 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
                 exact (substMany_subst_of_wellScoped σ args t
                   (((wellFormedSig_ctor hwf hctor).2.2 idxs
                     (List.mem_iff_getElem?.mpr ⟨i, hidx⟩) t ht).mono (by omega))).symm
-              have h1' : HasTypeDep env Δ (Tm.subst σ r0)
+              have h1' : HasType env Δ (Tm.subst σ r0)
                   (.ind I (List.take sig.params.length (List.map (Tm.subst σ) args) ++
                     List.map (substMany (List.map (Tm.subst σ) args)) idxs)) := by
                 simpa [Tm.subst, hidxMap] using h1
               rw [hr] at h1'
               exact h1'
-    | caseDep Γ I n sig scrut C brs i args hsig hn hlen hscrut hmotive hbrs hbranch
+    | case Γ I n sig scrut C brs i args hsig hn hlen hscrut hmotive hbrs hbranch
         ihscrut ihmotive ihbranch =>
         intro σ Δ hσ
         simp only [Tm.subst]
@@ -318,10 +315,10 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have hlen' : List.length (List.map (Tm.subst σ) args)
             = sig.params.length + sig.indices.length := by
           simp only [List.length_map]; omega
-        have hscrut' : HasTypeDep env Δ (Tm.subst σ scrut)
+        have hscrut' : HasType env Δ (Tm.subst σ scrut)
             (.ind I (List.map (Tm.subst σ) args)) := by
           simpa [Tm.subst] using ihscrut σ Δ hσ
-        have hmotive' : HasTypeDep env
+        have hmotive' : HasType env
             (caseMotiveCtx Δ I sig
               (List.take sig.params.length (List.map (Tm.subst σ) args)))
             (Tm.subst (Tm.upSubN (n + 1) σ) C) (.sort i) := by
@@ -348,7 +345,7 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
           simp only [List.map_append, List.map_cons, List.map_nil, List.map_reverse,
             List.map_drop]
         rw [subst_substMany, hxslen, hxsmap]
-        refine HasTypeDep.caseDep Δ I n sig (Tm.subst σ scrut)
+        refine HasType.case Δ I n sig (Tm.subst σ scrut)
           (Tm.subst (Tm.upSubN (n + 1) σ) C) (List.map (Tm.subst σ) brs) i
           (List.map (Tm.subst σ) args) hsig hn hlen' hscrut' hmotive' hbrs' ?_
         intro c ctor br' hctor hbr'

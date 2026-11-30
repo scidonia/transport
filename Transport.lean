@@ -59,4 +59,3 @@ import Transport.Mltt.StepDepIotaConv
 import Transport.Mltt.AppArgTyped
 import Transport.Mltt.CaseScrutTyped
 import Transport.Mltt.StepDepTyped
-import Transport.Mltt.HasTypeEquiv

@@ -5,7 +5,7 @@ set_option linter.deprecated false
 /-!
 # Beta contraction preserves dependent typing
 
-`HasTypeDep.app` types `.app t u` at `Tm.subst0 u B` whenever `t` has the
+`HasType.app` types `.app t u` at `Tm.subst0 u B` whenever `t` has the
 Π-type `.pi A B` and `u` has type `A`.  This file proves that an application
 whose function is a lambda contracts without changing its type: typing the
 lambda supplies the body's typing under the extended context, and the general
@@ -14,7 +14,7 @@ replaces the newest variable by the argument.
 
 The environment invariants consumed by the general substitution theorem —
 `WellFormedEnv`, `WellFormedEnvFull`, `EnvIndexArity`, and
-`EnvBranchOrdered` — are not facts that a `HasTypeDep` derivation records: the
+`EnvBranchOrdered` — are not facts that a `HasType` derivation records: the
 variable, sort, Π, λ, and application rules do not inspect the environment at
 all, so no derivation constrains it.  They are stated as premises here, as
 they are in `Transport.Mltt.HasTypeDepSubst`.
@@ -41,9 +41,9 @@ theorem subst_betaSub (u t : Tm) :
 argument at its domain, and the result type is the codomain substituted with
 the argument. -/
 theorem appDep_inv {env : Env} {Γ : Ctx} {f arg B : Tm}
-    (h : HasTypeDep env Γ (.app f arg) B) :
-    ∃ (A B0 : Tm), HasTypeDep env Γ f (.pi A B0) ∧
-      HasTypeDep env Γ arg A ∧ B = Tm.subst0 arg B0 := by
+    (h : HasType env Γ (.app f arg) B) :
+    ∃ (A B0 : Tm), HasType env Γ f (.pi A B0) ∧
+      HasType env Γ arg A ∧ B = Tm.subst0 arg B0 := by
   cases h with
   | app Γ' f' arg' A' B' hf hu =>
       exact ⟨A', B', hf, hu, rfl⟩
@@ -51,9 +51,9 @@ theorem appDep_inv {env : Env} {Γ : Ctx} {f arg B : Tm}
 /-- Inverting a lambda typing: the domain is sortable, the body is typed
 under the extended context, and the type is the corresponding Π-type. -/
 theorem lamDep_inv {env : Env} {Γ : Ctx} {A t B : Tm}
-    (h : HasTypeDep env Γ (.lam A t) B) :
+    (h : HasType env Γ (.lam A t) B) :
     ∃ (B0 : Tm) (i : Nat), B = .pi A B0 ∧
-      HasTypeDep env Γ A (.sort i) ∧ HasTypeDep env (A :: Γ) t B0 := by
+      HasType env Γ A (.sort i) ∧ HasType env (A :: Γ) t B0 := by
   cases h with
   | lam Γ' A' t' B' i hA ht =>
       exact ⟨B', i, rfl, hA, ht⟩
@@ -74,7 +74,7 @@ theorem subst_betaSub_shift (u B : Tm) :
 one.  Its variable-0 clause is the argument's typing; on the tail it is the
 variable rule, because substituting a shifted context type undoes the shift. -/
 theorem betaCtxMapDep {env : Env} {Γ : Ctx} {A u : Tm}
-    (hu : HasTypeDep env Γ u A) :
+    (hu : HasType env Γ u A) :
     CtxMapDep env (betaSub u) (A :: Γ) Γ := by
   intro x A' hx
   cases x with
@@ -93,15 +93,15 @@ theorem betaCtxMapDep {env : Env} {Γ : Ctx} {A u : Tm}
           subst hx
           have h1 : betaSub u (y + 1) = Tm.var y := rfl
           rw [h1, subst_betaSub_shift u A0]
-          exact HasTypeDep.var (env := env) Γ y A0 hl
+          exact HasType.var (env := env) Γ y A0 hl
 
 /-- Beta contraction preserves dependent typing: a well-typed application of
 a lambda contracts to the substituted body at the same type. -/
 theorem betaDep_preserves_hasType {env : Env} {Γ : Ctx} {A t u B : Tm}
     (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
     (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
-    (h : HasTypeDep env Γ (.app (.lam A t) u) B) :
-    HasTypeDep env Γ (Tm.subst0 u t) B := by
+    (h : HasType env Γ (.app (.lam A t) u) B) :
+    HasType env Γ (Tm.subst0 u t) B := by
   obtain ⟨A', B', hf, hu, hB⟩ := appDep_inv h
   obtain ⟨B0, i, hpi, _hA, hbody⟩ := lamDep_inv hf
   injection hpi with hAeq hBeq

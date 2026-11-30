@@ -14,7 +14,7 @@ function:
 
 The concrete instance is polymorphic identity at `Π A : Type. A → A`, related
 across a type equivalence.  This is a semantic model, not yet the object-language
-`HasTypeDep` Pi.
+`HasType` Pi.
 -/
 
 namespace Transport.DependentPi

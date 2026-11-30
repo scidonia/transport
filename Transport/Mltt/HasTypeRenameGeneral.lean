@@ -6,7 +6,7 @@ import Transport.Mltt.BranchPiRename
 
 `HasType.roll` reads a constructor's result indices at the full argument list,
 and its `case` rule types each branch at the dependent `branchPi` telescope,
-shared with `HasTypeDep.caseDep`.  Renaming a derivation under an arbitrary
+shared with `HasType.case`.  Renaming a derivation under an arbitrary
 renamer `ρ` needs the environment to carry the telescope invariant
 `WellFormedSig`, the constructor result-index arity `EnvIndexArity` that the
 branch obligations assume (a family's constructor returns the family at the

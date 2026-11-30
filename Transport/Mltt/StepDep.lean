@@ -10,12 +10,12 @@ set_option linter.deprecated false
 # Signature-indexed iota and beta, and dependent branch application
 
 `Transport.Mltt.BranchApply` types `applyMany br args` for a branch `br` known
-to be typed at `branchPi …` in the old judgment `HasType`.  The general
-constructor-iota rule, however, consumes a branch typed in `HasTypeDep`, and
-`HasTypeDep` has no application rule of its own.  This file supplies the two
-missing pieces and the step relation that needs them:
+to be typed at `branchPi …` in `HasType`.  The general constructor-iota rule
+consumes a branch typed at that telescope, and the core `app` rule does not
+type an iterated application of a branch to a list of arguments.  This file
+supplies the missing pieces and the step relation that needs them:
 
-* `HasTypeDepFun` closes `HasTypeDep` under application of a typed argument;
+* `HasTypeDepFun` closes `HasType` under application of a typed argument;
 * `branchApplyDep_hasType` is the dependent analogue of
   `branchApply_hasType`, with the branch typed in `HasTypeDepFun`;
 * `StepDep env` is a signature-indexed step relation with the two reduction
@@ -30,22 +30,17 @@ missing pieces and the step relation that needs them:
 
 ## The result-index convention
 
-`HasTypeDep` is the union of the old `HasType` judgment and the dependent
-rules.  Both `HasType.roll` and `HasTypeDep.rollDep` read a constructor's
-result indices at the full argument list, `ctor.indices.map (substMany args)`
-(see `docs/roll-convention.md`), so the old embedding and the dependent roll
-agree on the result type of one and the same `roll`.
+`HasType.roll` reads a constructor's result indices at the full argument list,
+`ctor.indices.map (substMany args)` (see `docs/roll-convention.md`).
 
-The two case rules now type branches the same way: both `HasType.case` and
-`HasTypeDep.caseDep` read each branch at the `Π`-telescope `branchPi …` over
-the constructor arguments.  `HasTypeDepFun` still has no conversion rule
-identifying an old-judgment typing with a dependent one, so
-`stepDep_iota_hasType` states subject reduction for `caseDep` directly: its
-typing premises are the premises of `HasTypeDep.rollDep` together with the
-branch and telescope-argument typings.  The telescope-argument hypothesis is
-the same hypothesis `branchApply_hasType` carries: the branch's `Π`-telescope
-is applied to arguments whose types are the telescope entries instantiated at
-the earlier arguments.
+The `case` rule types each branch at the `Π`-telescope `branchPi …` over the
+constructor arguments.  `HasTypeDepFun` has no conversion rule, so
+`stepDep_iota_hasType` states subject reduction for `case` directly: its
+typing premises are the premises of `HasType.roll` together with the branch
+and telescope-argument typings.  The telescope-argument hypothesis is the same
+hypothesis `branchApply_hasType` carries: the branch's `Π`-telescope is
+applied to arguments whose types are the telescope entries instantiated at the
+earlier arguments.
 -/
 
 namespace Transport.Mltt.Dependent
@@ -58,15 +53,15 @@ open Transport.Mltt.BranchApply
 
 /-! ## Typing closed under application -/
 
-/-- `HasTypeDep` closed under application of a typed argument.  The function
-is typed in the new relation and the argument in `HasTypeDep`, which is what
+/-- `HasType` closed under application of a typed argument.  The function
+is typed in the core judgment and the argument in `HasType`, which is what
 the dependent case supplies for a constructor's field. -/
 inductive HasTypeDepFun (env : Env) : Ctx → Tm → Tm → Prop
   | ofDep {Γ : Ctx} {t A : Tm} :
-      HasTypeDep env Γ t A → HasTypeDepFun env Γ t A
+      HasType env Γ t A → HasTypeDepFun env Γ t A
   | app {Γ : Ctx} {f u A B : Tm} :
       HasTypeDepFun env Γ f (.pi A B) →
-      HasTypeDep env Γ u A →
+      HasType env Γ u A →
       HasTypeDepFun env Γ (.app f u) (Tm.subst0 u B)
 
 /-! ## Applying the branch telescope -/
@@ -86,7 +81,7 @@ theorem applyMany_aux_dep {env : Env} {Γ : Ctx} {I c : Nat} {ctor : CtorSig}
         (Tm.subst (substComp pre Tm.var) (branchPiAux I c ctor params j Ts C)) →
       (∀ (i : Nat) (a A : Tm), ys[i]? = some a →
           (branchTys I ctor params)[j + i]? = some A →
-          HasTypeDep env Γ a
+          HasType env Γ a
             (Tm.subst (substComp (pre ++ ys.take i) Tm.var) A)) →
       HasTypeDepFun env Γ (applyMany br (pre ++ ys))
         (Tm.subst (substComp (pre ++ ys) Tm.var)
@@ -123,7 +118,7 @@ theorem applyMany_aux_dep {env : Env} {Γ : Ctx} {I c : Nat} {ctor : CtorSig}
           have hbt : (branchTys I ctor params)[j + 0]? =
               some (branchEntry params j T) := by
             simpa using hbtj
-          have hdom : HasTypeDep env Γ a
+          have hdom : HasType env Γ a
               (Tm.subst (substComp pre Tm.var) (branchEntry params j T)) := by
             have h := hargs 0 a (branchEntry params j T) (by simp) hbt
             simpa [List.append_nil] using h
@@ -151,7 +146,7 @@ theorem applyMany_aux_dep {env : Env} {Γ : Ctx} {I c : Nat} {ctor : CtorSig}
             omega
           have hargs' : ∀ (i : Nat) (b A : Tm), as[i]? = some b →
               (branchTys I ctor params)[j + 1 + i]? = some A →
-              HasTypeDep env Γ b
+              HasType env Γ b
                 (Tm.subst (substComp ((pre ++ [a]) ++ as.take i) Tm.var) A) := by
             intro i b A hb hA
             have hb' : (a :: as)[i + 1]? = some b := by simpa using hb
@@ -176,7 +171,7 @@ theorem branchApplyDep_hasType {env : Env} {Γ : Ctx} {I c : Nat}
     (hargs : ∀ (i : Nat) (a A : Tm),
       args[i]? = some a →
       (branchTys I ctor params)[i]? = some A →
-      HasTypeDep env Γ a (substMany (args.take i).reverse A))
+      HasType env Γ a (substMany (args.take i).reverse A))
     (hlen : args.length = (branchTys I ctor params).length) :
     HasTypeDepFun env Γ (applyMany br args)
       (substMany args.reverse (branchTy I c ctor params C)) := by
@@ -192,12 +187,12 @@ theorem branchApplyDep_hasType {env : Env} {Γ : Ctx} {I c : Nat}
     exact hbr
   have hargs' : ∀ (i : Nat) (a A : Tm), args[i]? = some a →
       (branchTys I ctor params)[0 + i]? = some A →
-      HasTypeDep env Γ a
+      HasType env Γ a
         (Tm.subst (substComp ([] ++ args.take i) Tm.var) A) := by
     intro i a A ha hA
     have hAs : (branchTys I ctor params)[i]? = some A := by simpa using hA
     have h := hargs i a A ha hAs
-    show HasTypeDep env Γ a (Tm.subst (substComp (args.take i) Tm.var) A)
+    show HasType env Γ a (Tm.subst (substComp (args.take i) Tm.var) A)
     rw [substComp_id]
     exact h
   have hres := applyMany_aux_dep (I := I) (c := c) (ctor := ctor)
@@ -509,7 +504,7 @@ theorem substMany_branchTy_iota {I c P : Nat} {ctor : CtorSig} {args : List Tm}
 /-! ## Subject reduction for the general iota rule -/
 
 /-- The iota reduct of a dependent case is typed at the case's own result
-type, in the full-argument (`rollDep`) convention.  The case's branch and
+type, in the full-argument (`roll`) convention.  The case's branch and
 telescope-argument typings, and the scrutinee's `roll` typing at `substMany
 args`, are supplied as hypotheses; the theorem returns both the case typing
 and the reduct typing at the same type. -/
@@ -523,24 +518,24 @@ theorem stepDep_iota_hasType
     (hbr : Tm.branch brs c = some br)
     (hn : n = sig.indices.length)
     (harity : ctor.indices.length = sig.indices.length)
-    (hroll : HasTypeDep env Γ (.roll I c args)
+    (hroll : HasType env Γ (.roll I c args)
       (.ind I (args.take sig.params.length ++ ctor.indices.map (substMany args))))
-    (hmotive : HasTypeDep env
+    (hmotive : HasType env
       (caseMotiveCtx Γ I sig (args.take sig.params.length)) C (.sort i))
     (hbrs : brs.length = sig.ctors.length)
     (hbranch : ∀ (c' : Nat) (ctor' : CtorSig) (br' : Tm),
       lookupCtor sig c' = some ctor' →
       Tm.branch brs c' = some br' →
-      HasTypeDep env Γ br'
+      HasType env Γ br'
         (branchPi I c' ctor' (args.take sig.params.length) C))
     (hidx : ∀ d ∈ ctor.indices,
       WellScoped (sig.params.length + ctor.paramTys.length + ctor.recArgs.length) d)
     (hargs : ∀ (k : Nat) (a A : Tm),
       (args.drop sig.params.length)[k]? = some a →
       (branchTys I ctor (args.take sig.params.length))[k]? = some A →
-      HasTypeDep env Γ a
+      HasType env Γ a
         (substMany ((args.drop sig.params.length).take k).reverse A)) :
-    HasTypeDep env Γ (.case I n (.roll I c args) C brs)
+    HasType env Γ (.case I n (.roll I c args) C brs)
         (substMany ([.roll I c args] ++
           (ctor.indices.map (substMany args)).reverse) C) ∧
       HasTypeDepFun env Γ (applyMany br (args.drop sig.params.length))
@@ -560,7 +555,7 @@ theorem stepDep_iota_hasType
         = sig.params.length + sig.indices.length := by
       rw [List.length_append, List.length_map, List.length_take,
         Nat.min_eq_left (by omega), harity]
-    have hmotive' : HasTypeDep env (caseMotiveCtx Γ I sig
+    have hmotive' : HasType env (caseMotiveCtx Γ I sig
           ((args.take sig.params.length
             ++ ctor.indices.map (substMany args)).take sig.params.length))
           C (.sort i) := by
@@ -568,12 +563,12 @@ theorem stepDep_iota_hasType
     have hbranch' : ∀ (c' : Nat) (ctor' : CtorSig) (br' : Tm),
         lookupCtor sig c' = some ctor' →
         Tm.branch brs c' = some br' →
-        HasTypeDep env Γ br' (branchPi I c' ctor'
+        HasType env Γ br' (branchPi I c' ctor'
           ((args.take sig.params.length
             ++ ctor.indices.map (substMany args)).take sig.params.length) C) := by
       intro c' ctor' br' hc' hb'
       simpa [htake] using hbranch c' ctor' br' hc' hb'
-    have hcase := HasTypeDep.caseDep Γ I n sig (.roll I c args) C brs i
+    have hcase := HasType.case Γ I n sig (.roll I c args) C brs i
       (args.take sig.params.length ++ ctor.indices.map (substMany args))
       hlook hn hlenInd hroll hmotive' hbrs hbranch'
     rwa [hdrop] at hcase
@@ -594,20 +589,20 @@ theorem stepDep_iota_hasType
 /-- Beta contraction preserves dependent typing: the beta reduct of a
 well-typed application of a lambda is typed at the application's own type.
 The environment invariants are the same premises the general substitution
-theorem of `Transport.Mltt.BetaDep` carries, since no `HasTypeDep` rule
+theorem of `Transport.Mltt.BetaDep` carries, since no `HasType` rule
 constrains the environment. -/
 theorem stepDep_beta_hasType {env : Env} {Γ : Ctx} {A t u B : Tm}
   (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
   (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
-  (h : HasTypeDep env Γ (.app (.lam A t) u) B) :
-  HasTypeDep env Γ (Tm.subst0 u t) B :=
+  (h : HasType env Γ (.app (.lam A t) u) B) :
+  HasType env Γ (Tm.subst0 u t) B :=
   Transport.Mltt.BetaDep.betaDep_preserves_hasType hEnv hFull hArity hOrder h
 
 /-! ## A non-vacuity witness
 
 `Unit_sig`'s single constructor carries one parameter argument `A : sort 1`.
 The case `case 0 0 (roll 0 0 [sort 0]) (sort 1) [λ (A : sort 1). sort 0]` is
-typed by `HasTypeDep.caseDep`, and its signature-indexed iota reduct
+typed by `HasType.case`, and its signature-indexed iota reduct
 `(λ (A : sort 1). sort 0) (sort 0)` is typed at the same type `sort 1`. -/
 
 /-- The single branch: a `λ`-abstraction over the constructor parameter. -/
@@ -622,7 +617,7 @@ theorem unitIota_branchTys :
 /-- The general iota step is not vacuous: this typed case reduces to a typed
 application at the same type. -/
 theorem stepDep_iota_unit :
-    HasTypeDep [Unit_sig] []
+    HasType [Unit_sig] []
         (.case 0 0 (.roll 0 0 [.sort 0]) (.sort 1) unitIotaBrs) (.sort 1) ∧
       HasTypeDepFun [Unit_sig] []
         (.app (.lam (.sort 1) (.sort 0)) (.sort 0)) (.sort 1) := by
@@ -640,7 +635,7 @@ theorem stepDep_iota_unit :
       (List.drop Unit_sig.params.length [.sort 0])[k]? = some a →
       (branchTys 0 (Unit_sig.ctors[0])
         (([.sort 0] : List Tm).take Unit_sig.params.length))[k]? = some A →
-      HasTypeDep [Unit_sig] [] a
+      HasType [Unit_sig] [] a
         (substMany (List.take k
           (List.drop Unit_sig.params.length [.sort 0])).reverse A) := by
     intro k a A ha hA
@@ -653,7 +648,7 @@ theorem stepDep_iota_unit :
         simp only [List.getElem?_cons_zero, Option.some.injEq] at hA
         subst hA
         simpa [substMany, Tm.subst] using
-          (HasTypeDep.sort (env := [Unit_sig]) (Γ := []) 0)
+          (HasType.sort (env := [Unit_sig]) (Γ := []) 0)
     | succ k =>
         simp only [Unit_sig, List.length_nil, List.drop_zero,
           List.getElem?_cons_succ] at ha
@@ -663,7 +658,7 @@ theorem stepDep_iota_unit :
     (hlen := by simp [Unit_sig]) (hbr := hbr) (hn := rfl)
     (harity := by simp [Unit_sig])
     (hroll := unitVal_hasTypeDep)
-    (hmotive := HasTypeDep.sort (env := [Unit_sig])
+    (hmotive := HasType.sort (env := [Unit_sig])
       (Γ := caseMotiveCtx [] 0 Unit_sig ([] : List Tm)) 1)
     (hbrs := by simp [unitIotaBrs, Unit_sig])
     (hbranch := by
@@ -679,8 +674,8 @@ theorem stepDep_iota_unit :
           simpa [branchPi, branchPiAux, branchRawTys, branchTy, branchVars,
             branchEntry, branchDepthSub, substMany, Tm.subst, Tm.shift, Tm.rename,
             Tm.shiftSub, List.take, Unit_sig] using
-            (HasTypeDep.lam (env := [Unit_sig]) (Γ := []) (.sort 1) (.sort 0)
-              (.sort 1) 2 (HasTypeDep.sort [] 1) (HasTypeDep.sort [.sort 1] 0))
+            (HasType.lam (env := [Unit_sig]) (Γ := []) (.sort 1) (.sort 0)
+              (.sort 1) 2 (HasType.sort [] 1) (HasType.sort [.sort 1] 0))
       | succ c'' => simp [lookupCtor, lookup, Unit_sig] at hc')
     (hidx := by intro d hd; simp [Unit_sig] at hd)
     (hargs := hargs)

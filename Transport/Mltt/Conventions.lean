@@ -3,7 +3,7 @@ import Transport.Mltt.Scoped
 /-!
 # Uniform signature convention
 
-`HasType.roll` and `HasTypeDep.rollDep` both substitute the **full** argument
+`HasType.roll` and `HasType.roll` both substitute the **full** argument
 list (`substMany args`) into a constructor's result indices.  This file starts
 the signatures for that convention:
 

@@ -11,7 +11,7 @@ set_option linter.deprecated false
 # Renaming for dependent elimination
 
 `Tm.rename` lifts the branch telescope one binder at a time, while
-`HasTypeDep.caseDep` types each branch at `branchPi I c ctor params C`.  The
+`HasType.case` types each branch at `branchPi I c ctor params C`.  The
 telescope therefore reads its entry at position `j` at depth `j` — the data
 parameters at that depth and the earlier arguments as binders — and its tail
 at depth `L`.
@@ -32,53 +32,53 @@ open Transport.Mltt.Scoped
 open Transport.Mltt.Weaken
 open Transport.Mltt.Conventions
 
-/-! ## Renaming `HasTypeDep` -/
+/-! ## Renaming `HasType` -/
 
 theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
     (hEnv : WellFormedEnv env) (hFull : WellFormedEnvFull env)
     (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
-    (hwk : Wk ρ Γ Δ) {t A : Tm} (h : HasTypeDep env Γ t A) :
-    HasTypeDep env Δ (Tm.rename ρ t) (Tm.rename ρ A) := by
-  have key : ∀ {Γ : Ctx} {t A : Tm}, HasTypeDep env Γ t A →
+    (hwk : Wk ρ Γ Δ) {t A : Tm} (h : HasType env Γ t A) :
+    HasType env Δ (Tm.rename ρ t) (Tm.rename ρ A) := by
+  have key : ∀ {Γ : Ctx} {t A : Tm}, HasType env Γ t A →
       ∀ (ρ : Nat → Nat) (Δ : Ctx), Wk ρ Γ Δ →
-        HasTypeDep env Δ (Tm.rename ρ t) (Tm.rename ρ A) := by
+        HasType env Δ (Tm.rename ρ t) (Tm.rename ρ A) := by
     intro Γ t A h
     induction h with
     | var Γ x A hx =>
         intro ρ Δ hwk
         simp only [Tm.rename]
-        exact HasTypeDep.var Δ (ρ x) (Tm.rename ρ A) (hwk x A hx)
+        exact HasType.var Δ (ρ x) (Tm.rename ρ A) (hwk x A hx)
     | sort Γ i =>
         intro ρ Δ _
-        simpa [Tm.rename] using HasTypeDep.sort (env := env) Δ i
+        simpa [Tm.rename] using HasType.sort (env := env) Δ i
     | pi Γ A B i j hA hB ihA ihB =>
         intro ρ Δ hwk
         simp only [Tm.rename]
-        have h1 : HasTypeDep env Δ (Tm.rename ρ A) (.sort i) := by
+        have h1 : HasType env Δ (Tm.rename ρ A) (.sort i) := by
           simpa [Tm.rename] using ihA ρ Δ hwk
-        have h2 : HasTypeDep env (Tm.rename ρ A :: Δ) (Tm.rename (Tm.upRen ρ) B)
+        have h2 : HasType env (Tm.rename ρ A :: Δ) (Tm.rename (Tm.upRen ρ) B)
             (.sort j) := by
           simpa [Tm.rename] using ihB (Tm.upRen ρ) (Tm.rename ρ A :: Δ) (Wk_extend hwk A)
-        exact HasTypeDep.pi Δ (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B) i j h1 h2
+        exact HasType.pi Δ (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B) i j h1 h2
     | lam Γ A t B i hA ht ihA iht =>
         intro ρ Δ hwk
         simp only [Tm.rename]
-        have h1 : HasTypeDep env Δ (Tm.rename ρ A) (.sort i) := by
+        have h1 : HasType env Δ (Tm.rename ρ A) (.sort i) := by
           simpa [Tm.rename] using ihA ρ Δ hwk
-        have h2 : HasTypeDep env (Tm.rename ρ A :: Δ) (Tm.rename (Tm.upRen ρ) t)
+        have h2 : HasType env (Tm.rename ρ A :: Δ) (Tm.rename (Tm.upRen ρ) t)
             (Tm.rename (Tm.upRen ρ) B) := by
           simpa [Tm.rename] using iht (Tm.upRen ρ) (Tm.rename ρ A :: Δ) (Wk_extend hwk A)
-        exact HasTypeDep.lam Δ (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) t)
+        exact HasType.lam Δ (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) t)
           (Tm.rename (Tm.upRen ρ) B) i h1 h2
     | app Γ t u A B ht hu iht ihu =>
         intro ρ Δ hwk
         simp only [Tm.rename]
-        have h1 : HasTypeDep env Δ (Tm.rename ρ t)
+        have h1 : HasType env Δ (Tm.rename ρ t)
             (.pi (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B)) := by
           simpa [Tm.rename] using iht ρ Δ hwk
-        have h2 : HasTypeDep env Δ (Tm.rename ρ u) (Tm.rename ρ A) := by
+        have h2 : HasType env Δ (Tm.rename ρ u) (Tm.rename ρ A) := by
           simpa [Tm.rename] using ihu ρ Δ hwk
-        have h := HasTypeDep.app Δ (Tm.rename ρ t) (Tm.rename ρ u)
+        have h := HasType.app Δ (Tm.rename ρ t) (Tm.rename ρ u)
           (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B) h1 h2
         rw [subst0_eq_substMany] at h
         rw [subst0_eq_substMany, rename_substMany]
@@ -97,7 +97,7 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
                 (List.map (substMany args) sig.params ++
                   List.map (substParams (List.take sig.params.length args)) sig.indices) := by
           rw [List.map_append, hparams, hidxs]
-        refine HasTypeDep.ind Δ I sig (List.map (Tm.rename ρ) args) hsig ?_ ?_
+        refine HasType.ind Δ I sig (List.map (Tm.rename ρ) args) hsig ?_ ?_
         · simp only [List.length_map]; omega
         · intro i a A ha hA
           rw [hsplit, List.getElem?_map] at hA
@@ -115,7 +115,7 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
                   cases ha
                   cases hA
                   exact h1
-    | rollDep Γ I sig c ctor args hsig hctor hlen hp hct hrec ihp ihct ihrec =>
+    | roll Γ I sig c ctor args hsig hctor hlen hp hct hrec ihp ihct ihrec =>
         intro ρ Δ hwk
         simp only [Tm.rename]
         have hwf : WellFormedSig sig := hEnv I sig (lookupInd_of_lookupIndStrict hsig)
@@ -135,7 +135,7 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
           exact (substMany_rename_of_wellScoped ρ args d
             (by rw [hlen]; exact (hwfFull.2.2 ctor hmem).2.1 d hd)).symm
         rw [hgoal]
-        refine HasTypeDep.rollDep Δ I sig c ctor (List.map (Tm.rename ρ) args)
+        refine HasType.roll Δ I sig c ctor (List.map (Tm.rename ρ) args)
           hsig hctor hlen' ?_ ?_ ?_
         · intro i a A ha hA
           have hpEq := sigParams_rename sig hwf args (by omega) ρ
@@ -196,13 +196,13 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
                   exact (hwfFull.2.2 ctor hmem).2.2 idxs
                     (List.mem_iff_getElem?.mpr ⟨i, hidxr⟩) t ht
                 exact (substMany_rename_of_wellScoped ρ args t hscIdx).symm
-              have h1' : HasTypeDep env Δ (Tm.rename ρ r0)
+              have h1' : HasType env Δ (Tm.rename ρ r0)
                   (.ind I (List.take sig.params.length (List.map (Tm.rename ρ) args) ++
                     List.map (substMany (List.map (Tm.rename ρ) args)) idxs)) := by
                 simpa [Tm.rename, hidxMap] using h1
               rw [hr] at h1'
               exact h1'
-    | caseDep Γ I n sig scrut C brs i args hsig hn hlen hscrut hmotive hbrs hbranch
+    | case Γ I n sig scrut C brs i args hsig hn hlen hscrut hmotive hbrs hbranch
         ihscrut ihmotive ihbranch =>
         intro ρ Δ hwk
         simp only [Tm.rename]
@@ -212,7 +212,7 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
         have hlen' : List.length (List.map (Tm.rename ρ) args)
             = sig.params.length + sig.indices.length := by
           simp only [List.length_map]; omega
-        have hscrut' : HasTypeDep env Δ (Tm.rename ρ scrut)
+        have hscrut' : HasType env Δ (Tm.rename ρ scrut)
             (.ind I (List.map (Tm.rename ρ) args)) := by
           simpa [Tm.rename] using ihscrut ρ Δ hwk
         have hidx : List.map (substParams (List.map (Tm.rename ρ)
@@ -221,7 +221,7 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
                 (List.map (substParams (List.take sig.params.length args)) sig.indices) := by
           rw [List.map_take]
           exact sigIndices_rename sig hwf args (by omega) ρ
-        have hmotive' : HasTypeDep env
+        have hmotive' : HasType env
             (caseMotiveCtx Δ I sig (List.take sig.params.length (List.map (Tm.rename ρ) args)))
             (Tm.rename (Tm.upRenN (n + 1) ρ) C) (.sort i) := by
           have hw := caseMotiveCtx_wk_gen (ρ := ρ) hwk I sig
@@ -253,7 +253,7 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
               List.map_drop]
           rw [rename_substMany, hlenx, hxs]
         rw [hres]
-        refine HasTypeDep.caseDep Δ I n sig (Tm.rename ρ scrut)
+        refine HasType.case Δ I n sig (Tm.rename ρ scrut)
           (Tm.rename (Tm.upRenN (n + 1) ρ) C) (List.map (Tm.rename ρ) brs) i
           (List.map (Tm.rename ρ) args) hsig hn hlen' hscrut' hmotive' hbrs' ?_
         intro c ctor br' hctor hbr'

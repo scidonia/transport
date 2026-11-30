@@ -5,18 +5,18 @@ set_option linter.deprecated false
 /-!
 # Dependent typing up to conversion
 
-`HasTypeDepConv env` closes `HasTypeDep env` under conversion of the type: an
+`HasTypeDepConv env` closes `HasType env` under conversion of the type: an
 embedded derivation may transport its result type along `StepDepConv`, the
 equivalence closure of the contextual dependent step relation defined in
 `Transport.Mltt.StepDepConv`.
 
-The relation adds three constructors to the dependent judgment: the embedding
-`ofHasTypeDep`, the conversion rule `conv`, and a dependent `case` rule.
-`ofHasTypeDep` and `conv` do not change the term, so on their own they say
+The relation adds three constructors to the typing judgment: the embedding
+`ofHasType`, the conversion rule `conv`, and a dependent `case` rule.
+`ofHasType` and `conv` do not change the term, so on their own they say
 nothing beyond "this term is typed at a type convertible to the embedded
 one".  Because `conv` consumes `StepDepConv` directly, `StepDepConv` already
 contains the head relation, and the identity conversion needs no bridge
-lemma: `ofHasTypeDep` is the embedding, while the reflexive case of
+lemma: `ofHasType` is the embedding, while the reflexive case of
 `StepDepConv` leaves the embedding unchanged.
 
 The `case` rule re-types a dependent elimination at a scrutinee whose typing
@@ -30,7 +30,7 @@ and the tail lifted under a binder.
 
 The file proves beta stability: contracting a typed beta redex keeps the
 typing up to conversion.  The `conv` constructors leave the term fixed, so
-they are peeled off and reapplied around the `HasTypeDep` case, where ordinary
+they are peeled off and reapplied around the `HasType` case, where ordinary
 subject reduction `stepDep_beta_hasType` types the reduct at the application's
 own type.  No iota or `J` soundness is claimed, and no general contextual type
 preservation or new conversion congruence is introduced.
@@ -41,13 +41,13 @@ namespace Transport.Mltt.Dependent
 open Transport.Mltt.Scoped
 open Transport.Mltt.Weaken
 
-/-- `HasTypeDep` up to conversion of the type.  `ofHasTypeDep` embeds a
-dependent typing derivation; `conv` transports its type along `StepDepConv`,
+/-- `HasType` up to conversion of the type.  `ofHasType` embeds a
+typing derivation; `conv` transports its type along `StepDepConv`,
 leaving the term fixed; `case` re-types a dependent elimination at a
 conversion-aware scrutinee. -/
 inductive HasTypeDepConv (env : Env) : Ctx → Tm → Tm → Prop
-  | ofHasTypeDep {Γ : Ctx} {t A : Tm} :
-      HasTypeDep env Γ t A → HasTypeDepConv env Γ t A
+  | ofHasType {Γ : Ctx} {t A : Tm} :
+      HasType env Γ t A → HasTypeDepConv env Γ t A
   | conv {Γ : Ctx} {t A B : Tm} :
       HasTypeDepConv env Γ t A → StepDepConv env A B →
       HasTypeDepConv env Γ t B
@@ -93,7 +93,7 @@ theorem substMany_cons_conv {env : Env} {s s' : Tm} {rest : List Tm}
     (StepDepConv.subst0 (B := Tm.subst (Tm.upSub (substFun rest)) C) h)
 
 /-- Beta contraction preserves dependent typing up to conversion.  Only the
-`ofHasTypeDep` case changes the term, and it is handled by the dependent beta
+`ofHasType` case changes the term, and it is handled by the dependent beta
 subject reduction of `stepDep_beta_hasType`; each `conv` constructor leaves
 the term unchanged and is peeled off, with the recursive result re-converted
 along the same step at the end. -/
@@ -110,10 +110,10 @@ theorem betaDepConv_preserves_hasType
       HasTypeDepConv env Γ (Tm.subst0 u t) B' := by
     intro s B' hs
     induction hs with
-    | ofHasTypeDep hdep =>
+    | ofHasType hdep =>
         intro hEq
         subst hEq
-        exact .ofHasTypeDep
+        exact .ofHasType
           (stepDep_beta_hasType hEnv hFull hArity hOrder hdep)
     | conv hconv hstep ih =>
         intro hEq

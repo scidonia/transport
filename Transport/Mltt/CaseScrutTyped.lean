@@ -13,10 +13,10 @@ the reduct.
 This file types the step when the rewritten scrutinee is typed at the same
 family instance as the source elimination.  The statement is made against the
 source rule's own premises rather than against the source derivation: the
-`HasTypeDep.caseDep` index-argument list is not an index of the judgment, so
+`HasType.case` index-argument list is not an index of the judgment, so
 the result type of a case derivation does not determine it, and the rewritten
 scrutinee's typing has to be given at that list explicitly.  The premises are
-those of `HasTypeDep.caseDep`, with the scrutinee typing `hscrut` left out
+those of `HasType.case`, with the scrutinee typing `hscrut` left out
 because the reduct's typing uses `hs'` instead.
 
 `HasTypeDepConv.case` produces the target at the motive instance for the
@@ -34,7 +34,7 @@ namespace Transport.Mltt.Dependent
 /-- A contextual scrutinee step whose rewritten scrutinee is typed at the same
 family instance `.ind I args` as the source elimination is typed up to
 conversion at the source result type.  The source elimination is described by
-the `HasTypeDep.caseDep` premises at `args`; its scrutinee typing is not needed
+the `HasType.case` premises at `args`; its scrutinee typing is not needed
 because the reduct is typed at `s'` instead. -/
 theorem caseScrut_hasTypeConv
     {env : Env} {Γ : Ctx} {I n : Nat} {sig : IndSig} {s s' C : Tm}
@@ -42,24 +42,24 @@ theorem caseScrut_hasTypeConv
     (hlook : lookupIndStrict env I = some sig)
     (hn : n = sig.indices.length)
     (hlen : args.length = sig.params.length + sig.indices.length)
-    (hmotive : HasTypeDep env
+    (hmotive : HasType env
       (caseMotiveCtx Γ I sig (args.take sig.params.length)) C (.sort i))
     (hbrs : brs.length = sig.ctors.length)
     (hbranch : ∀ (c : Nat) (ctor : CtorSig) (br : Tm),
       lookupCtor sig c = some ctor →
       Tm.branch brs c = some br →
-      HasTypeDep env Γ br
+      HasType env Γ br
         (branchPi I c ctor (args.take sig.params.length) C))
-    (hs' : HasTypeDep env Γ s' (.ind I args))
+    (hs' : HasType env Γ s' (.ind I args))
     (hstep : StepDepCtx env s s') :
     HasTypeDepConv env Γ (.case I n s' C brs)
       (substMany ([s] ++ (args.drop sig.params.length).reverse) C) := by
   refine HasTypeDepConv.conv
     (HasTypeDepConv.case Γ I n sig s' C brs i args hlook hn hlen
-      (.ofHasTypeDep hs')
-      (.ofHasTypeDep hmotive)
+      (.ofHasType hs')
+      (.ofHasType hmotive)
       hbrs
-      (fun c ctor br hctor hbr => .ofHasTypeDep (hbranch c ctor br hctor hbr)))
+      (fun c ctor br hctor hbr => .ofHasType (hbranch c ctor br hctor hbr)))
     ?_
   exact substMany_cons_conv hstep.toConv
 

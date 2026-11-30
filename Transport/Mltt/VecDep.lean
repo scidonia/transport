@@ -6,7 +6,7 @@ import Transport.Mltt.Dependent
 
 `VecDep_sig.ctors[1]` is the `cons` constructor, whose full argument list is
 `[A, n, a, v]` with `v : Vec A n` and whose result index is `suc n`.  The term
-`.roll 1 1 [A, n, a, v]` is typed through `HasTypeDep.rollDep`, the first
+`.roll 1 1 [A, n, a, v]` is typed through `HasType.roll`, the first
 non-nullary instance of the full-argument roll rule.
 -/
 
@@ -17,7 +17,7 @@ open Transport.Mltt.Dependent
 
 /-- `cons` at `[A, n, a, v]` is a `Vec A (suc n)`. -/
 theorem vecDep_cons_hasType :
-    HasTypeDep [NatDep_sig, VecDep_sig]
+    HasType [NatDep_sig, VecDep_sig]
       [.ind 1 [.var 2, .var 1], .var 1, .ind 0 [], .sort 0]
       (.roll 1 1 [.var 3, .var 2, .var 1, .var 0])
       (.ind 1 [.var 3, .roll 0 1 [.var 2]]) := by
@@ -44,7 +44,7 @@ theorem vecDep_cons_hasType :
         + VecDep_sig.ctors[1].recArgs.length := by
     simp [VecDep_sig]
   simpa [VecDep_sig, substMany, Tm.subst] using
-    (HasTypeDep.rollDep
+    (HasType.roll
       [.ind 1 [.var 2, .var 1], .var 1, .ind 0 [], .sort 0]
       1 VecDep_sig 1 (VecDep_sig.ctors[1])
       [.var 3, .var 2, .var 1, .var 0] vecDep_gate hctor hlen
@@ -55,7 +55,7 @@ theorem vecDep_cons_hasType :
             simp [VecDep_sig, substMany, Tm.subst] at ha hA
             subst a
             subst A
-            exact HasTypeDep.var _ 3 (.sort 0) h3
+            exact HasType.var _ 3 (.sort 0) h3
         | succ i =>
             simp [VecDep_sig] at ha)
       (by
@@ -65,14 +65,14 @@ theorem vecDep_cons_hasType :
             simp [VecDep_sig, substMany, Tm.subst] at ha hA
             subst a
             subst A
-            exact HasTypeDep.var _ 2 (.ind 0 []) h2
+            exact HasType.var _ 2 (.ind 0 []) h2
         | succ i =>
             cases i with
             | zero =>
                 simp [VecDep_sig, substMany, Tm.subst] at ha hA
                 subst a
                 subst A
-                exact HasTypeDep.var _ 1 (.var 3) h1
+                exact HasType.var _ 1 (.var 3) h1
             | succ i =>
                 simp [VecDep_sig] at ha)
       (by
@@ -83,7 +83,7 @@ theorem vecDep_cons_hasType :
             subst r
             subst idxs
             simpa [VecDep_sig, substMany, Tm.subst] using
-              (HasTypeDep.var _ 0 (.ind 1 [.var 3, .var 2]) h0)
+              (HasType.var _ 0 (.ind 1 [.var 3, .var 2]) h0)
         | succ i =>
             simp [VecDep_sig] at hr))
 
