@@ -59,6 +59,18 @@ def upRenN : Nat → (Nat → Nat) → Nat → Nat
   | 0, ρ => ρ
   | n + 1, ρ => upRen (upRenN n ρ)
 
+theorem upRen_id : upRen id = id := by
+  funext x
+  cases x with
+  | zero => rfl
+  | succ y => rfl
+
+theorem upRenN_id : ∀ n, upRenN n id = id
+  | 0 => rfl
+  | n + 1 => by
+      show upRen (upRenN n id) = id
+      rw [upRenN_id n, upRen_id]
+
 /-- Capture-avoiding renaming.  The `case` motive binds its index variables
 and the scrutinee. -/
 def rename (ρ : Nat → Nat) : Tm → Tm
@@ -111,6 +123,100 @@ def subst0 (u : Tm) (t : Tm) : Tm :=
     | x + 1 => var x) t
 
 end Tm
+
+/-! ## Induction measured by `Tm.size` -/
+
+theorem tm_strong_induction {P : Tm → Prop}
+    (step : ∀ t, (∀ s, Tm.size s < Tm.size t → P s) → P t) : ∀ t, P t := by
+  intro t
+  have key : ∀ n, ∀ t, Tm.size t = n → P t := by
+    intro n
+    induction n using Nat.strongRecOn with
+    | _ n ih =>
+      intro t _
+      apply step t
+      intro s hs
+      exact ih (Tm.size s) (by omega) s rfl
+  exact key (Tm.size t) t rfl
+
+theorem size_le_foldr (l : List Tm) (a : Tm) (ha : a ∈ l) :
+    Tm.size a ≤ l.foldr (fun u n => Tm.size u + n) 0 := by
+  induction l with
+  | nil => cases ha
+  | cons b bs ih =>
+      simp only [List.mem_cons] at ha
+      rcases ha with rfl | ha
+      · simp
+      · have h := ih ha
+        simp only [List.foldr_cons]
+        omega
+
+/-- Renaming by the identity leaves a term unchanged. -/
+theorem rename_id (t : Tm) : Tm.rename id t = t := by
+  induction t using tm_strong_induction with
+  | step t ih =>
+    cases t with
+    | var x => simp only [Tm.rename, id]
+    | sort i => simp only [Tm.rename]
+    | pi A B =>
+        simp only [Tm.rename]
+        rw [ih A (by simp only [Tm.size]; omega), Tm.upRen_id,
+          ih B (by simp only [Tm.size]; omega)]
+    | lam A t =>
+        simp only [Tm.rename]
+        rw [ih A (by simp only [Tm.size]; omega), Tm.upRen_id,
+          ih t (by simp only [Tm.size]; omega)]
+    | app t u =>
+        simp only [Tm.rename]
+        rw [ih t (by simp only [Tm.size]; omega),
+          ih u (by simp only [Tm.size]; omega)]
+    | fix A t =>
+        simp only [Tm.rename]
+        rw [ih A (by simp only [Tm.size]; omega), Tm.upRen_id,
+          ih t (by simp only [Tm.size]; omega)]
+    | ind I args =>
+        simp only [Tm.rename]
+        congr 1
+        have hmap : List.map (Tm.rename id) args = List.map id args := by
+          apply List.map_congr_left
+          intro a ha
+          exact ih a (by
+            have h := size_le_foldr args a ha
+            simp only [Tm.size]
+            omega)
+        rwa [List.map_id] at hmap
+    | roll I c args =>
+        simp only [Tm.rename]
+        congr 1
+        have hmap : List.map (Tm.rename id) args = List.map id args := by
+          apply List.map_congr_left
+          intro a ha
+          exact ih a (by
+            have h := size_le_foldr args a ha
+            simp only [Tm.size]
+            omega)
+        rwa [List.map_id] at hmap
+    | case I n scrut C brs =>
+        simp only [Tm.rename]
+        rw [ih scrut (by simp only [Tm.size]; omega), Tm.upRenN_id (n + 1),
+          ih C (by simp only [Tm.size]; omega)]
+        congr 1
+        have hmap : List.map (Tm.rename id) brs = List.map id brs := by
+          apply List.map_congr_left
+          intro a ha
+          exact ih a (by
+            have h := size_le_foldr brs a ha
+            simp only [Tm.size]
+            omega)
+        rwa [List.map_id] at hmap
+
+theorem shiftSub_zero (c : Nat) : Tm.shiftSub 0 c = id := by
+  funext x
+  simp [Tm.shiftSub]
+
+/-- Shifting by zero changes nothing, whatever the threshold. -/
+theorem shift_zero_any (c : Nat) (t : Tm) : Tm.shift 0 c t = t := by
+  simp only [Tm.shift, shiftSub_zero, rename_id]
 
 /-- Constructor signature: parameter types, result indices, and the index
 arguments of each recursive field. -/
@@ -255,10 +361,12 @@ This is the first typed stage.  The gate is `lookupIndStrict`; `ty_ind`,
 `ty_roll`, and `ty_case` are unavailable for a family that is not strictly
 positive.
 
-The `case` motive `C` lives under the family indices and the scrutinee, so its
-branch is checked at the constructor's *result indices* and the result is the
-motive at the original indices.  The general constructor-argument telescope is
-not implemented yet; the first target uses `Eq`, whose `refl` has no arguments.
+The `case` motive `C` lives under the family indices and the scrutinee.  Each
+branch is checked at the `Π`-telescope `branchPi` over the constructor's
+argument telescope, and the case result is the motive at the scrutinee and the
+scrutinee's index suffix.  For a nullary constructor the telescope is empty and
+the branch type is the motive at the constructor's result indices, which the
+`Eq`/`J` proofs use.
 -/
 
 abbrev Ctx : Type := List Tm
@@ -298,6 +406,115 @@ def caseMotiveCtx (Γ : Ctx) (I : Nat) (sig : IndSig) (params : List Tm) : Ctx :
   let n := sig.indices.length
   ctxExtend idxCtx
     (.ind I (params.map (Tm.shift n 0) ++ (List.range n).reverse.map Tm.var))
+
+/-! ## The dependent case branch telescope
+
+The branch of a `case` is a `Π`-telescope over the constructor's argument
+telescope `Δ_i = (ctor.paramTys, ctor.recArgs)`, instantiated at the data
+parameters, and its value is the matching `λ`-telescope.  The telescope is read
+at the depths of its own binders: the entry at position `j` sees the data
+parameters shifted to depth `j` and the `j` earlier arguments as binders, and
+the tail is read at depth `L = paramTys.length + recArgs.length`.  The branch is
+typed in `Γ`, not in an extended branch context, so a renaming of the case term
+renames it with the outer renaming.
+
+These definitions live here, before the typing judgment, so the `case` rule can
+require a branch at `branchPi`.  The depth-aware commutation lemmas are in
+`Transport.Mltt.BranchPiRename` and `Transport.Mltt.BranchPiSubst`.
+-/
+
+/-- The constructor arguments as branch variables, in binding order. -/
+def branchVars (n : Nat) : List Tm := (List.range n).reverse.map Tm.var
+
+/-- The constructor arguments as a raw telescope: the data parameters are the
+variables `0 … P-1`, and a recursive field contributes the family applied to
+those parameters and its own recursive index arguments.  This is the depth-0
+image of the constructor argument types; `branchTys` reads each entry at the
+depth of its own binder. -/
+def branchRawTys (I P : Nat) (ctor : CtorSig) : List Tm :=
+  ctor.paramTys ++
+    ctor.recArgs.map (fun idxs =>
+      .ind I (List.map Tm.var (List.range P) ++ idxs))
+
+/-- The substitution that reads a raw constructor-argument type at telescope
+depth `j`: the data parameters moved to depth `j`, and the `j` earlier
+arguments as their binders. -/
+def branchDepthSub (params : List Tm) (j : Nat) : List Tm :=
+  params.map (Tm.shift j 0) ++ branchVars j
+
+/-- A raw constructor-argument type read at telescope depth `j`. -/
+def branchEntry (params : List Tm) (j : Nat) (T : Tm) : Tm :=
+  substMany (branchDepthSub params j) T
+
+/-- The raw telescope read at the depths of its binders. -/
+def branchTysAux (params : List Tm) : Nat → List Tm → List Tm
+  | _, [] => []
+  | j, T :: Ts => branchEntry params j T :: branchTysAux params (j + 1) Ts
+
+/-- The constructor argument types of the branch telescope, in binding order.
+The entry at position `j` is read at depth `j`, so it mentions the data
+parameters and only the `j` earlier constructor arguments. -/
+def branchTys (I : Nat) (ctor : CtorSig) (params : List Tm) : List Tm :=
+  branchTysAux params 0 (branchRawTys I params.length ctor)
+
+/-- The branch result type, read at telescope depth
+`L = ctor.paramTys.length + ctor.recArgs.length`: the motive at the
+constructor's result indices and at the `roll` term.  The motive's context
+variables are moved to the telescope depth by `Tm.shift L (n + 1)`, where `n`
+is the constructor's result-index count. -/
+def branchTy (I c : Nat) (ctor : CtorSig) (params : List Tm) (C : Tm) : Tm :=
+  let L := ctor.paramTys.length + ctor.recArgs.length
+  let ys := params.map (Tm.shift L 0) ++ branchVars L
+  substMany
+    ([.roll I c ys] ++ (ctor.indices.map (substMany ys)).reverse)
+    (Tm.shift L (ctor.indices.length + 1) C)
+
+/-- The branch type as a Π-telescope over the constructor arguments, with the
+entries read at their binder depths.  The first raw entry is the outermost
+binder, so the last entry — the type of the argument that `branchTy` names
+`var 0`, see `branchVars` — is the innermost binder. -/
+def branchPiAux (I c : Nat) (ctor : CtorSig) (params : List Tm) :
+    Nat → List Tm → Tm → Tm
+  | _, [], C => branchTy I c ctor params C
+  | j, T :: Ts, C =>
+      .pi (branchEntry params j T) (branchPiAux I c ctor params (j + 1) Ts C)
+
+/-- The branch type as a Π-telescope over the constructor arguments. -/
+def branchPi (I c : Nat) (ctor : CtorSig) (params : List Tm) (C : Tm) : Tm :=
+  branchPiAux I c ctor params 0 (branchRawTys I params.length ctor) C
+
+/-- The branch value as a λ-telescope over the constructor arguments, with the
+same binder types and order as `branchPi`. -/
+def branchLamAux (params : List Tm) : Nat → List Tm → Tm → Tm
+  | _, [], br => br
+  | j, T :: Ts, br =>
+      .lam (branchEntry params j T) (branchLamAux params (j + 1) Ts br)
+
+/-- The branch value as a λ-telescope over the constructor arguments. -/
+def branchLam (I : Nat) (ctor : CtorSig) (params : List Tm) (br : Tm) : Tm :=
+  branchLamAux params 0 (branchRawTys I params.length ctor) br
+
+/-- Mapping the identity shift over a list leaves it unchanged. -/
+theorem map_shift_zero (xs : List Tm) : xs.map (Tm.shift 0 0) = xs := by
+  induction xs with
+  | nil => rfl
+  | cons a as ih => simp [shift_zero_any, ih]
+
+/-- For a nullary constructor the `Π`-telescope is empty and the branch type is
+the motive instantiated at the `roll` term, the old nullary branch type. -/
+theorem branchPi_nullary {I c : Nat} {ctor : CtorSig} {params : List Tm} {C : Tm}
+    (hparam : ctor.paramTys = []) (hrec : ctor.recArgs = []) :
+    branchPi I c ctor params C =
+      substMany
+        ([.roll I c params] ++
+          (ctor.indices.map (substMany params)).reverse) C := by
+  have hraw : branchRawTys I params.length ctor = [] := by
+    simp [branchRawTys, hparam, hrec]
+  have hmap : params.map (Tm.shift 0 0) = params := map_shift_zero params
+  have hbv : branchVars 0 = [] := by simp [branchVars]
+  simp only [branchPi, hraw, branchPiAux, branchTy, hparam, hrec,
+    List.length_nil, Nat.add_zero, hmap, hbv, List.append_nil]
+  rw [shift_zero_any]
 
 /-- The first `n` arguments and the rest. -/
 def splitAt (n : Nat) (args : List Tm) : List Tm × List Tm :=
@@ -372,13 +589,8 @@ inductive HasType (env : Env) : Ctx → Tm → Tm → Prop
       (∀ (c : Nat) (ctor : CtorSig) (br : Tm),
         lookupCtor sig c = some ctor →
         Tm.branch brs c = some br →
-        ctor.paramTys = [] →
-        ctor.recArgs = [] →
         HasType env Γ br
-          (substMany
-            ([.roll I c (args.take sig.params.length)] ++
-              (ctor.indices.map (substMany args)).reverse)
-            C)) →
+          (branchPi I c ctor (args.take sig.params.length) C)) →
       HasType env Γ (.case I n scrut C brs)
         (substMany ([scrut] ++ (args.drop sig.params.length).reverse) C)
 

@@ -1,15 +1,18 @@
 import Transport.Mltt.ScopedSubst
+import Transport.Mltt.BranchPiRename
 
 /-!
 # Renaming for the old indexed typing judgment
 
 `HasType.roll` reads a constructor's result indices at the full argument list,
-and its `case` rule places the motive under the family indices and the
-scrutinee.  Renaming a derivation under an arbitrary renamer `ρ` needs the
-environment to carry the telescope invariant `WellFormedSig` and, for the
-`case` branches, the constructor result-index arity that the branch
-obligations assume: a family's constructor returns the family at the family's
-own index count.
+and its `case` rule types each branch at the dependent `branchPi` telescope,
+shared with `HasTypeDep.caseDep`.  Renaming a derivation under an arbitrary
+renamer `ρ` needs the environment to carry the telescope invariant
+`WellFormedSig`, the constructor result-index arity `EnvIndexArity` that the
+branch obligations assume (a family's constructor returns the family at the
+family's own index count), and the branch-ordering invariant
+`EnvBranchOrdered` that lets `branchPi_rename` move the renaming through the
+telescope.
 -/
 
 namespace Transport.Mltt
@@ -203,7 +206,8 @@ theorem ctorIndicesFull_rename {sig : IndSig} (h : WellFormedSig sig) {c : Nat}
 /-! ### General renaming -/
 
 theorem hasType_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
-    (hEnv : WellFormedEnv env) (hArity : EnvIndexArity env) (hwk : Wk ρ Γ Δ)
+    (hEnv : WellFormedEnv env) (hArity : EnvIndexArity env)
+    (hOrder : EnvBranchOrdered env) (hwk : Wk ρ Γ Δ)
     {t A : Tm} (h : HasType env Γ t A) :
     HasType env Δ (Tm.rename ρ t) (Tm.rename ρ A) := by
   have key : ∀ {Γ : Ctx} {t A : Tm}, HasType env Γ t A →
@@ -413,31 +417,22 @@ theorem hasType_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
         refine HasType.case Δ I n sig (Tm.rename ρ scrut)
           (Tm.rename (Tm.upRenN (n + 1) ρ) C) (List.map (Tm.rename ρ) brs) i
           (List.map (Tm.rename ρ) args) hsig hn hlen' hscrut' hmotive' hbrs' ?_
-        intro c ctor br hctor hbr hpTys hrecTys
+        intro c ctor br hctor hbr
         obtain ⟨br0, hbr0, hbrEq⟩ := branch_map hbr
-        have h1 := ihbranch c ctor br0 hctor hbr0 hpTys hrecTys ρ Δ hwk
-        rw [rename_substMany] at h1
-        have hyslen : ([Tm.roll I c (List.take sig.params.length args)] ++
-            List.reverse (List.map (substMany args) ctor.indices)).length = n + 1 := by
-          rw [List.length_append, List.length_reverse]
-          have harity := hsigArity c ctor hctor
-          simp only [List.length_cons, List.length_nil, List.length_map]
-          omega
-        rw [hyslen] at h1
-        have hysmap :
-            List.map (Tm.rename ρ)
-                ([Tm.roll I c (List.take sig.params.length args)] ++
-                  List.reverse (List.map (substMany args) ctor.indices))
-              = [Tm.roll I c (List.take sig.params.length (List.map (Tm.rename ρ) args))] ++
-                  List.reverse (List.map
-                    (substMany (List.map (Tm.rename ρ) args))
-                    ctor.indices) := by
-          simp only [List.map_append, List.map_cons, List.map_nil, List.map_reverse]
-          congr 1
-          · simp only [Tm.rename, List.map_take]
-          · congr 1
-            exact (ctorIndicesFull_rename hwf hctor args (by omega) ρ).symm
-        rw [hysmap] at h1
+        have h1 := ihbranch c ctor br0 hctor hbr0 ρ Δ hwk
+        have hlist : lookupInd env I = some sig := lookupInd_of_lookupIndStrict hsig
+        have hmem : ctor ∈ sig.ctors := mem_ctors_of_lookupCtor hctor
+        have hsc : BranchRawScoped sig.params.length
+            (branchRawTys I sig.params.length ctor) 0 := hOrder I sig hlist ctor hmem
+        have hidxTor : ∀ k ∈ ctor.indices, WellScoped sig.params.length k :=
+          (wellFormedSig_ctor hwf hctor).2.1
+        have hbpi := branchPi_rename (I := I) (c := c) (ctor := ctor)
+          (P := sig.params.length) (params := List.take sig.params.length args)
+          (C := C) (ρ := ρ) (by simp only [List.length_take]; omega) hsc hidxTor
+        rw [hbpi] at h1
+        have harity : ctor.indices.length = sig.indices.length :=
+          hsigArity c ctor hctor
+        rw [List.map_take, harity, ← hn] at h1
         rw [← hbrEq]
         exact h1
   exact key h ρ Δ hwk

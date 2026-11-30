@@ -119,7 +119,7 @@ theorem J_has_type_proof : J_has_type := by
       (scrut := Tm.var 0) (C := jM) (brs := [Tm.var 2]) (i := 0) (args := caseArgs)
       lookupIndStrict_Eq_sig rfl caseArgs_length ?_ mctx_motive ctor_length ?_
     · exact HasType.var _ _ _ ctxLookup_ctxJ_zero
-    · intro c ctor br hc hb hp hr
+    · intro c ctor br hc hb
       cases c with
       | zero =>
           rw [lookupCtor_Eq_sig_zero] at hc
@@ -128,6 +128,7 @@ theorem J_has_type_proof : J_has_type := by
           rw [branch_refl] at hb
           injection hb with hbr
           subst hbr
+          rw [branchPi_nullary (hparam := rfl) (hrec := rfl)]
           exact HasType.var _ _ _ (by
             simp [ctxLookup, ctxJ, eqTy, refl, Tm.shift, Tm.rename, Tm.upRen, Tm.shiftSub,
               substMany, substParams, Tm.subst, Tm.upSub, caseArgs, ctor0, Eq_sig, jM])

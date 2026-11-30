@@ -16,31 +16,6 @@ def hasType_weaken : Prop :=
 
 /-! ### Structural induction on `Tm` measured by `Tm.size` -/
 
-theorem tm_strong_induction {P : Tm → Prop}
-    (step : ∀ t, (∀ s, Tm.size s < Tm.size t → P s) → P t) : ∀ t, P t := by
-  intro t
-  have key : ∀ n, ∀ t, Tm.size t = n → P t := by
-    intro n
-    induction n using Nat.strongRecOn with
-    | _ n ih =>
-      intro t ht
-      apply step t
-      intro s hs
-      exact ih (Tm.size s) (by omega) s rfl
-  exact key (Tm.size t) t rfl
-
-theorem size_le_foldr (l : List Tm) (a : Tm) (ha : a ∈ l) :
-    Tm.size a ≤ l.foldr (fun u n => Tm.size u + n) 0 := by
-  induction l with
-  | nil => cases ha
-  | cons b bs ih =>
-      simp only [List.mem_cons] at ha
-      rcases ha with rfl | ha
-      · simp
-      · have h := ih ha
-        simp only [List.foldr_cons]
-        omega
-
 theorem size_lt_pi_left (A B : Tm) : Tm.size A < Tm.size (Tm.pi A B) := by
   simp only [Tm.size]; omega
 theorem size_lt_pi_right (A B : Tm) : Tm.size B < Tm.size (Tm.pi A B) := by
@@ -818,39 +793,46 @@ theorem hasType_rename {Γ : Ctx} {t A : Tm}
         (brs.map (Tm.rename ρ)) i (args.map (Tm.rename ρ)) hsig rfl ?_ hscrut' hmotive' hbrs' ?_
       · simp [List.length_map]
         simpa [Eq_sig] using hlen
-      · intro b ctor br hctor hbr hpTys hrecTys
+      · intro b ctor br hctor hbr
         have hctoreq : ctor = eqCtor := lookupCtor_Eq_sig hctor
         subst hctoreq
         have hpTys' : eqCtor.paramTys = [] := rfl
         have hrecTys' : eqCtor.recArgs = [] := rfl
         rcases branch_map hbr with ⟨br0, hbr0, hbrEq⟩
-        have h0 := hbranch b eqCtor br0 hctor hbr0 hpTys' hrecTys'
-        have h1 := ihbranch b eqCtor br0 hctor hbr0 hpTys' hrecTys' ρ Δ hwk
+        have h1 := ihbranch b eqCtor br0 hctor hbr0 ρ Δ hwk
         -- branch type commutation
+        rw [branchPi_nullary hpTys' hrecTys'] at h1 ⊢
         rw [rename_substMany] at h1
         have hlenys : ([Tm.roll I b (args.take Eq_sig.params.length)] ++
-            (eqCtor.indices.map (substMany args)).reverse).length = 2 := by
+            (eqCtor.indices.map (substMany (args.take Eq_sig.params.length))).reverse).length
+            = 2 := by
           simp [eqCtor, Eq_sig]
         rw [hlenys] at h1
         -- expected branch type
         have hys : (([Tm.roll I b (args.take Eq_sig.params.length)] ++
-              (eqCtor.indices.map (substMany args)).reverse).map (Tm.rename ρ))
+              (eqCtor.indices.map (substMany (args.take Eq_sig.params.length))).reverse).map
+                (Tm.rename ρ))
             = ([Tm.roll I b ((args.map (Tm.rename ρ)).take Eq_sig.params.length)] ++
-              (eqCtor.indices.map (substMany (args.map (Tm.rename ρ)))).reverse) := by
+              (eqCtor.indices.map
+                (substMany ((args.map (Tm.rename ρ)).take Eq_sig.params.length))).reverse) := by
           simp only [eqCtor, List.map_append, List.map_cons, List.map_nil]
           congr 1
           · simp [Tm.rename, List.map_take]
           · rw [List.map_reverse]
             simp only [List.map_cons, List.map_nil]
             congr 1
-            rw [rename_substMany (Tm.var 1) ρ args, hlen3]
-            have hv : Tm.rename (Tm.upRenN 3 ρ) (Tm.var 1) = Tm.var 1 := by
+            rw [rename_substMany (Tm.var 1) ρ (args.take Eq_sig.params.length)]
+            rw [List.map_take]
+            have htlen : (args.take Eq_sig.params.length).length = 2 := by
+              simp [List.length_take, hlen3, Eq_sig]
+            rw [htlen]
+            have hv : Tm.rename (Tm.upRenN 2 ρ) (Tm.var 1) = Tm.var 1 := by
               simp only [Tm.rename]
-              rw [upRenN_lt 3 ρ (by omega : 1 < 3)]
+              rw [upRenN_lt 2 ρ (by omega : 1 < 2)]
             rw [hv]
         rw [hys] at h1
         cases hbrEq
-        exact h1
+        simpa [substMany, Tm.subst, eqCtor, Eq_sig, List.getElem?_take] using h1
 
 theorem hasType_weaken_proof : hasType_weaken := by
   intro Γ A B t h

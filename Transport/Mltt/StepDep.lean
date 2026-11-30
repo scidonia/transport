@@ -36,17 +36,16 @@ result indices at the full argument list, `ctor.indices.map (substMany args)`
 (see `docs/roll-convention.md`), so the old embedding and the dependent roll
 agree on the result type of one and the same `roll`.
 
-The two case rules still differ in their branch types: `HasType.case` is
-restricted to nullary constructors and instantiates the motive at the `roll`
-term, while `HasTypeDep.caseDep` types each branch as the `Π`-telescope
-`branchPi …` over the constructor arguments.  `HasTypeDepFun` has no
-conversion rule between those branch types, so `stepDep_iota_hasType` states
-subject reduction for `caseDep` directly: its typing premises are the premises
-of `HasTypeDep.rollDep` together with the branch and telescope-argument
-typings.  The telescope-argument hypothesis is the same hypothesis
-`branchApply_hasType` carries: the branch's `Π`-telescope is applied to
-arguments whose types are the telescope entries instantiated at the earlier
-arguments.
+The two case rules now type branches the same way: both `HasType.case` and
+`HasTypeDep.caseDep` read each branch at the `Π`-telescope `branchPi …` over
+the constructor arguments.  `HasTypeDepFun` still has no conversion rule
+identifying an old-judgment typing with a dependent one, so
+`stepDep_iota_hasType` states subject reduction for `caseDep` directly: its
+typing premises are the premises of `HasTypeDep.rollDep` together with the
+branch and telescope-argument typings.  The telescope-argument hypothesis is
+the same hypothesis `branchApply_hasType` carries: the branch's `Π`-telescope
+is applied to arguments whose types are the telescope entries instantiated at
+the earlier arguments.
 -/
 
 namespace Transport.Mltt.Dependent

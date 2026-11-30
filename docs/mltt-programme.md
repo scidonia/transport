@@ -266,8 +266,9 @@ step is the general weakening statement.
 ## 8. Boundary of the current claims
 
 - The old `HasType` has `Eq` `J`/weakening and beta on the function fragment;
-  it has a nullary-only `case`; its `roll` reads constructor result indices at
-  the full argument list, as `rollDep` does.
+  its `case` types branches at the dependent `branchPi` telescope, and its
+  `roll` reads constructor result indices at the full argument list, as
+  `rollDep` does.
 - `HasTypeDep` has its own `var`/`sort`/`pi`/`lam`/`app`/`ind` rules plus
   `rollDep` and `caseDep`, and no embedding of the old judgment.  Its renaming
   is `hasTypeDep_rename_general`, under `WellFormedEnv`, `WellFormedEnvFull`,
@@ -300,8 +301,8 @@ signature condition: the raw argument type at position `j` may mention only the
 data parameters and earlier constructor arguments.  It is proved for `Unit_sig`
 and the `NatDep`/`VecDep`/`FinDep`/`EqDep` signatures.
 
-Remaining for full substitution: the general old-judgment substitution theorem
-and branch-telescope substitution lemmas; these are in progress.
+The substitution counterpart is proved in the next section; the
+branch-telescope step is `branchPi_subst` in `Transport/Mltt/BranchPiSubst.lean`.
 
 ## Resolved: general old-judgment substitution
 
@@ -311,6 +312,7 @@ and branch-telescope substitution lemmas; these are in progress.
 ```text
 WellFormedEnv env
 EnvIndexArity env
+EnvBranchOrdered env
 CtxMap env σ Γ Δ
 HasType env Γ t A
 --------------------------------

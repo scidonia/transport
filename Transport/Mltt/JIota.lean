@@ -57,6 +57,19 @@ private theorem lookupIndStrict_Eq_sig_zero :
   simp [lookupIndStrict, lookupInd, lookup, Eq_sig, strictlyPositive, occursInd,
     occursIndFuel, Tm.size, List.any, List.all]
 
+private theorem envBranchOrdered_Eq : EnvBranchOrdered [Eq_sig] := by
+  intro I sig h ctor hc
+  cases I with
+  | zero =>
+      have hI : lookupInd [Eq_sig] 0 = some Eq_sig := rfl
+      rw [hI] at h
+      injection h with hs
+      subst hs
+      simp [Eq_sig] at hc
+      subst hc
+      simp [BranchRawScoped, branchRawTys, Eq_sig]
+  | succ I => simp [lookupInd, lookup] at h
+
 private def jCtor0 : CtorSig :=
   { paramTys := [], recArgs := [], indices := [Tm.var 1] }
 
@@ -198,7 +211,8 @@ private theorem jSigma_ctxMap : CtxMap [Eq_sig] jSigma ctxJ ctxJ := by
 private theorem jIota_case_hasType :
     HasType [Eq_sig] ctxJ jIotaTerm jIotaType := by
   have hsub := hasType_subst_general (env := [Eq_sig]) (Γ := ctxJ) (Δ := ctxJ)
-    (σ := jSigma) wellFormedEnv_Eq envIndexArity_Eq jSigma_ctxMap J_has_type_proof
+    (σ := jSigma) wellFormedEnv_Eq envIndexArity_Eq envBranchOrdered_Eq
+    jSigma_ctxMap J_has_type_proof
   rwa [subst_jTerm, subst_jResult] at hsub
 
 /-- The J/`refl` instance and its iota reduct, the `d` branch `var 2`, are
@@ -210,7 +224,7 @@ theorem jIota_preserves_hasType :
     simp [Tm.branch]
   exact ⟨jIota_case_hasType,
     caseIota_preserves_hasType (brs := [Tm.var 2]) (br := Tm.var 2)
-      lookupIndStrict_Eq_sig_zero lookupCtor_Eq_sig_zero eq_sig_wellFormed rfl rfl hbr
+      lookupIndStrict_Eq_sig_zero lookupCtor_Eq_sig_zero rfl rfl hbr
       jIota_case_hasType⟩
 
 end Transport.Mltt

@@ -19,13 +19,15 @@ expression, matching `WellFormedSigFull`.  The two rules now agree on the
 result type of one and the same `roll`, and the old embedding into
 `HasTypeDep` is type-preserving at the result index.
 
-`HasType.case` substitutes the same full argument list in its branch type,
-while remaining restricted to nullary constructors:
+`HasType.case` and `HasTypeDep.caseDep` type each branch at the
+`Π`-telescope `branchPi` over the constructor's argument telescope.  For a
+nullary constructor the telescope is empty and the branch type reduces to the
+motive instantiated at the `roll` term and the constructor result indices:
 
 ```text
 substMany
   ([.roll I c (args.take sig.params.length)]
-    ++ (ctor.indices.map (substMany args)).reverse)
+    ++ (ctor.indices.map (substMany (args.take sig.params.length))).reverse)
   C
 ```
 

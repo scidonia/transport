@@ -35,6 +35,7 @@ import Transport.Mltt.SigIndexFull
 import Transport.Mltt.SigIndexSubst
 import Transport.Mltt.ContextInsert
 import Transport.Mltt.CaseMotiveCtxWk
+import Transport.Mltt.BranchPiRename
 import Transport.Mltt.HasTypeRenameGeneral
 import Transport.Mltt.CtxMapExtend
 import Transport.Mltt.HasTypeDepRename
@@ -58,3 +59,4 @@ import Transport.Mltt.StepDepIotaConv
 import Transport.Mltt.AppArgTyped
 import Transport.Mltt.CaseScrutTyped
 import Transport.Mltt.StepDepTyped
+import Transport.Mltt.HasTypeEquiv

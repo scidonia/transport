@@ -358,13 +358,17 @@ renaming/substitution theorems:
 | `hasType_subst_general` | `HasTypeSubstGeneral.lean` |
 | `hasTypeDep_rename_general` | `HasTypeDepRename.lean` |
 | `hasTypeDep_subst_general` | `HasTypeDepSubst.lean` |
+| `branchPi_rename` / `branchTy_rename` | `BranchPiRename.lean` |
 | `branchPi_subst` / `branchTy_subst` | `BranchPiSubst.lean` |
 
-The dependent case uses a depth-aware branch telescope (`branchPi`,
-`branchLam`).  Its extra signature conditions are `EnvIndexArity` (constructor
-result-index count) and `EnvBranchOrdered` (raw argument types may mention only
-data parameters and earlier constructor arguments).  `CtxMap.extend` supplies
-the context-morphism step under a binder.
+Both `HasType.case` and `HasTypeDep.caseDep` use the depth-aware branch
+telescope (`branchPi`, `branchLam`), for the old and dependent judgments
+respectively.  The general theorems therefore carry the signature conditions
+`WellFormedEnv`/`WellFormedSig`, `EnvIndexArity` (constructor result-index
+count), and `EnvBranchOrdered` (raw argument types may mention only data
+parameters and earlier constructor arguments), which is what lets
+`branchPi_rename` and `branchPi_subst` move through the telescope.
+`CtxMap.extend` supplies the context-morphism step under a binder.
 
 `HasType.roll` and `HasTypeDep.rollDep` now share the full-argument
 result-index convention; the two judgments remain separate, and unifying them

@@ -1,4 +1,4 @@
-import Transport.Mltt.HasTypeDepRename
+import Transport.Mltt.BranchPiRename
 import Transport.Mltt.CaseMotiveCtxWk
 
 set_option linter.deprecated false
@@ -9,12 +9,13 @@ set_option linter.deprecated false
 `branchTys`/`branchTy`/`branchPi` read the constructor argument telescope at
 the depths of its own binders: the entry at position `j` sees the data
 parameters shifted to depth `j` and the `j` earlier arguments as binders.  The
-renaming theorem `branchPi_rename` moves a renaming through that reading.  This
-file proves the corresponding substitution theorem `branchPi_subst`: a
-substitution `σ` replaces the parameters by `params.map (Tm.subst σ)`, reads
-each entry at the same depth through the lifted substitution `Tm.upSubN j σ`,
-and reaches the motive under the `indices.length + 1` binders of the case
-motive.
+renaming theorem `branchPi_rename` (in `Transport.Mltt.BranchPiRename`) moves a
+renaming through that reading.  This file proves the corresponding substitution
+theorem `branchPi_subst`: a substitution `σ` replaces the parameters by
+`params.map (Tm.subst σ)`, reads each entry at the same depth through the
+lifted substitution `Tm.upSubN j σ`, and reaches the motive under the
+`indices.length + 1` binders of the case motive.  Both `HasType.case` and
+`HasTypeDep.caseDep` use it on their branches.
 
 The reading at depth `j` is undone by `branchDepthSub_subst`: mapping the
 depth substitution over the parameters commutes with lifting the substitution

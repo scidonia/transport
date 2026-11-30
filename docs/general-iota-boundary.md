@@ -31,7 +31,8 @@ full argument-length condition.
 HasType env Γ br (branchPi ...)
 ```
 
-holds.  `HasTypeDep.caseDep` gives the branch at `branchPi` in `HasTypeDep`.
+holds.  `HasTypeDep.caseDep` gives the branch at `branchPi` in `HasTypeDep`,
+and `HasType.case` now gives the same branch shape in the old judgment.
 `HasTypeDep` now carries its own `lam` and `app` rules and does not embed
 `HasType`; `branchApplyDep_hasType` types `applyMany` over it, so the
 old-judgment `branchApply_hasType` is no longer the only ingredient.  See
@@ -52,12 +53,13 @@ Adding the iota rule to `StepConv` now would be untypable and misleading.
 
 A same-type iota theorem over an arbitrary `HasTypeDep` derivation is not
 immediate: the old `HasType` and the dependent rules coexist as separate
-relations, and only the dependent one is closed under `lam` and `app`.
-`HasType.roll` and `rollDep` now share the full-argument result-index
+relations, and the dependent core has its own `var`/`sort`/`pi`/`lam`/`app`
+rules.  `HasType.roll` and `rollDep` now share the full-argument result-index
 convention, so a roll is typed consistently across both.  The two relations
-nevertheless carry different `case` rules, the nullary `HasType.case` and
-`HasTypeDep.caseDep`; their branch types differ (a motive instance against a
-`Π`-telescope), and `HasTypeDepFun` has no conversion rule identifying them.
+also share the `case` branch shape now: both type the branch at the
+`Π`-telescope `branchPi`.  `HasTypeDepFun` has no conversion rule identifying
+an old-judgment typing with a `HasTypeDepFun` derivation, so iota over the
+union judgment is still not stated.
 
 The corrected target is the full-argument convention only:
 

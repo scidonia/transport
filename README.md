@@ -41,7 +41,8 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | result | Lean name |
 | --- | --- |
 | `Eq` `J` eliminator typechecks | `Transport.Mltt.J_has_type_proof` |
-| dependent case for constructor telescopes (separate relation) | `Transport.Mltt.Dependent.HasTypeDep.caseDep` |
+| dependent case for constructor telescopes | `Transport.Mltt.Dependent.HasTypeDep.caseDep` |
+| the old and dependent judgments agree | `hasType_to_HasTypeDep`, `HasTypeDep_to_hasType` |
 | dependent case with a constructor parameter | `Transport.Mltt.Dependent.unit_caseDep` |
 | branch telescope abstraction for dependent case | `branchPi`, `branchLam` |
 | result-index substitution in dependent constructors | `Transport.Mltt.Dependent.HasTypeDep.rollDep` |

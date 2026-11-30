@@ -5,6 +5,15 @@ Martin-Löf type theory.  It is not the supercompiler.  This note records the
 metatheory that a full dependent supercompiler requires, what the current
 development has, and the order in which the missing layers are built.
 
+> **Status.** This is the stage-B design record as it stood before the scope
+> predicates and the general renaming/substitution theorems were built.  The
+> general old-judgment theorems (`hasType_rename_general`,
+> `hasType_subst_general`) and their dependent counterparts are now proved;
+> `docs/formalization.md` and `docs/mltt-programme.md` record the current
+> boundary.  In particular the old `HasType.case` now types branches at the
+> dependent `branchPi` telescope, shared with `HasTypeDep.caseDep`, so the
+> nullary restriction described in section 4 no longer exists.
+
 ## 1. The gap in the indexed core
 
 `Transport/Mltt/Core.lean` fixes the syntax, renaming, substitution,
@@ -76,17 +85,18 @@ the object-theory metatheory.  B11 is the supercompiler itself.
 A direct general weakening proof is blocked by the shape of the current
 typing rule, not only by missing lemmas.
 
-1. The original `HasType.case` requires `ctor.paramTys = []` and
-   `ctor.recArgs = []`.  The branch is therefore checked in the original
-   context `Γ`, and the branch type is just the motive at the constructor's
-   nullary result.  `Transport/Mltt/Dependent.lean` now supplies the general
-   rule as a separate relation `HasTypeDep.caseDep`: the branch context is
-   the constructor telescope `Δ_i`, and the branch result is the motive at
-   the constructor's result indices and the `roll` term.  The old `HasType`
-   is unchanged, so its existing proofs still hold; the new relation is not
-   yet used by the transport theorem.  `unit_caseDep` is a concrete
-   derivation: a one-constructor family with a type parameter, a branch
-   telescope `[A : sort 1]`, and the constant motive `sort 1`.
+1. The original `HasType.case` checked each branch at an instance of the
+   motive, so it could only eliminate constructors without arguments.  The case
+   rule now types every branch at the `Π`-telescope `branchPi` over the
+   constructor's argument telescope, shared with `HasTypeDep.caseDep`: the
+   branch is checked in the original context `Γ`, and its result is the motive
+   at the constructor's result indices and the `roll` term.
+   `Transport/Mltt/Dependent.lean` keeps the separate relation `HasTypeDep`,
+   whose own core rules (`rollDep`, `caseDep`) carry the dependent eliminators
+   without embedding the old judgment; the old `HasType` keeps its existing
+   proofs and now has the same dependent `case` rule.  `unit_caseDep` is a
+   concrete derivation: a one-constructor family with a type parameter, a
+   branch telescope `[A : sort 1]`, and the constant motive `sort 1`.
 
    A dependent motive exposes a second core issue: `HasType.roll` used to
    compute the result indices with `substParams params`, which substitutes only

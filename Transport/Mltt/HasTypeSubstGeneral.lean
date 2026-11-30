@@ -1,4 +1,5 @@
 import Transport.Mltt.CtxMapExtend
+import Transport.Mltt.BranchPiSubst
 
 /-!
 # Substitution for the old indexed typing judgment
@@ -8,10 +9,12 @@ This file proves that a typed context morphism transports a derivation across
 substitution: substituting every term of a derivation by `σ` gives a derivation
 in the image context at the substituted term and type.
 
-The inductive-family rules use the telescope invariant `WellFormedSig` and the
-uniform constructor result-index arity `EnvIndexArity`; the `case` rule extends
-the context morphism through the motive context, whose telescopes are the
-family indices and the scrutinee type.
+The inductive-family rules use the telescope invariant `WellFormedSig`, the
+uniform constructor result-index arity `EnvIndexArity`, and the branch-ordering
+invariant `EnvBranchOrdered`; the `case` rule extends the context morphism
+through the motive context, whose telescopes are the family indices and the
+scrutinee type, and rewrites each branch's `branchPi` telescope with
+`branchPi_subst`.
 
 A constructor's result indices are scoped by the parameter telescope, which is
 why `ctorIndicesFull_subst` can substitute the whole argument list: the
@@ -251,7 +254,7 @@ theorem subst_caseScrutType (σ : Nat → Tm) (I n : Nat) (params : List Tm) :
       rw [upSubN_lt (m := n) σ (by simpa using hj)]]
 
 theorem ctxExtendMany_CtxMap {env : Env} (hEnv : WellFormedEnv env)
-    (hArity : EnvIndexArity env) (As : List Tm) :
+    (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env) (As : List Tm) :
     ∀ {σ : Nat → Tm} {Γ Δ : Ctx}, CtxMap env σ Γ Δ →
       CtxMap env (Tm.upSubN As.length σ) (ctxExtendMany Γ As)
         (ctxExtendMany Δ (As.map (Tm.subst σ))) := by
@@ -272,13 +275,14 @@ theorem ctxExtendMany_CtxMap {env : Env} (hEnv : WellFormedEnv env)
       have hm : (List.map (Tm.shift 1 0) As).length < (A :: As).length := by simp
       have hIH := ih (List.map (Tm.shift 1 0) As) hm
         (σ := Tm.upSub σ) (Γ := A :: Γ) (Δ := Tm.subst σ A :: Δ)
-        (CtxMap.extend hEnv hArity h)
+        (CtxMap.extend hEnv hArity hOrder h)
       simp only [List.length_map] at hIH
       rw [upSubN_upSub] at hIH
       exact hIH
 
 theorem caseMotiveCtx_CtxMap {env : Env} (hEnv : WellFormedEnv env)
-    (hArity : EnvIndexArity env) {σ : Nat → Tm} {Γ Δ : Ctx}
+    (hArity : EnvIndexArity env) (hOrder : EnvBranchOrdered env)
+    {σ : Nat → Tm} {Γ Δ : Ctx}
     (h : CtxMap env σ Γ Δ) {I : Nat} {sig : IndSig}
     (hsig : lookupIndStrict env I = some sig) (args : List Tm)
     (hlen : args.length = sig.params.length + sig.indices.length) :
@@ -293,14 +297,14 @@ theorem caseMotiveCtx_CtxMap {env : Env} (hEnv : WellFormedEnv env)
     have h' := sigIndices_subst sig hwf args (by omega) σ
     rw [List.map_map, ← List.map_take] at h'
     exact h'.symm
-  have hIdx := ctxExtendMany_CtxMap hEnv hArity
+  have hIdx := ctxExtendMany_CtxMap hEnv hArity hOrder
     (sig.indices.map (substParams (args.take sig.params.length))) h
   simp only [List.length_map] at hIdx
   rw [hidx] at hIdx
   have hstep := CtxMap.extend
     (A := .ind I ((args.take sig.params.length).map (Tm.shift sig.indices.length 0) ++
       (List.range sig.indices.length).reverse.map Tm.var))
-    hEnv hArity hIdx
+    hEnv hArity hOrder hIdx
   rw [subst_caseScrutType] at hstep
   rw [show Tm.upSubN (sig.indices.length + 1) σ
         = Tm.upSub (Tm.upSubN sig.indices.length σ) from rfl]
@@ -310,6 +314,7 @@ theorem caseMotiveCtx_CtxMap {env : Env} (hEnv : WellFormedEnv env)
 
 theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
     (hEnv : WellFormedEnv env) (hArity : EnvIndexArity env)
+    (hOrder : EnvBranchOrdered env)
     (hσ : CtxMap env σ Γ Δ)
     {t A : Tm} (h : HasType env Γ t A) :
     HasType env Δ (Tm.subst σ t) (Tm.subst σ A) := by
@@ -332,7 +337,7 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have h2 : HasType env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) B)
             (.sort j) := by
           simpa [Tm.subst] using ihB (Tm.upSub σ) (Tm.subst σ A :: Δ)
-            (CtxMap.extend hEnv hArity hσ)
+            (CtxMap.extend hEnv hArity hOrder hσ)
         exact HasType.pi Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) i j h1 h2
     | lam Γ A t B i hA ht ihA iht =>
         intro σ Δ hσ
@@ -342,7 +347,7 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         have h2 : HasType env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) t)
             (Tm.subst (Tm.upSub σ) B) := by
           simpa [Tm.subst] using iht (Tm.upSub σ) (Tm.subst σ A :: Δ)
-            (CtxMap.extend hEnv hArity hσ)
+            (CtxMap.extend hEnv hArity hOrder hσ)
         exact HasType.lam Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) t)
           (Tm.subst (Tm.upSub σ) B) i h1 h2
     | app Γ t u A B ht hu iht ihu =>
@@ -491,7 +496,7 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
               (caseMotiveCtx Γ I sig (List.take sig.params.length args))
               (caseMotiveCtx Δ I sig
                 (List.take sig.params.length (List.map (Tm.subst σ) args))) := by
-            have h' := caseMotiveCtx_CtxMap hEnv hArity hσ hsig args (by omega)
+            have h' := caseMotiveCtx_CtxMap hEnv hArity hOrder hσ hsig args (by omega)
             rw [← hn] at h'
             rwa [List.map_take] at h'
           simpa [Tm.subst] using ihmotive (Tm.upSubN (n + 1) σ) _ hm
@@ -513,31 +518,22 @@ theorem hasType_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
         refine HasType.case Δ I n sig (Tm.subst σ scrut)
           (Tm.subst (Tm.upSubN (n + 1) σ) C) (List.map (Tm.subst σ) brs) i
           (List.map (Tm.subst σ) args) hsig hn hlen' hscrut' hmotive' hbrs' ?_
-        intro c ctor br hctor hbr hpTys hrecTys
+        intro c ctor br hctor hbr
         obtain ⟨br0, hbr0, hbrEq⟩ := branch_map hbr
-        have h1 := ihbranch c ctor br0 hctor hbr0 hpTys hrecTys σ Δ hσ
-        rw [subst_substMany] at h1
-        have hyslen : ([Tm.roll I c (List.take sig.params.length args)] ++
-            List.reverse (List.map (substMany args) ctor.indices)).length = n + 1 := by
-          rw [List.length_append, List.length_reverse]
-          have harity := hsigArity c ctor hctor
-          simp only [List.length_cons, List.length_nil, List.length_map]
-          omega
-        rw [hyslen] at h1
-        have hysmap :
-            List.map (Tm.subst σ)
-                ([Tm.roll I c (List.take sig.params.length args)] ++
-                  List.reverse (List.map (substMany args) ctor.indices))
-              = [Tm.roll I c (List.take sig.params.length (List.map (Tm.subst σ) args))] ++
-                  List.reverse (List.map
-                    (substMany (List.map (Tm.subst σ) args))
-                    ctor.indices) := by
-          simp only [List.map_append, List.map_cons, List.map_nil, List.map_reverse]
-          congr 1
-          · simp only [Tm.subst, List.map_take]
-          · congr 1
-            exact (ctorIndicesFull_subst hwf hctor args (by omega) σ).symm
-        rw [hysmap] at h1
+        have h1 := ihbranch c ctor br0 hctor hbr0 σ Δ hσ
+        have hlist : lookupInd env I = some sig := lookupInd_of_lookupIndStrict hsig
+        have hmem : ctor ∈ sig.ctors := mem_ctors_of_lookupCtor hctor
+        have hsc : BranchRawScoped sig.params.length
+            (branchRawTys I sig.params.length ctor) 0 := hOrder I sig hlist ctor hmem
+        have hidxTor : ∀ k ∈ ctor.indices, WellScoped sig.params.length k :=
+          (wellFormedSig_ctor hwf hctor).2.1
+        have hbpi := Transport.Mltt.Dependent.branchPi_subst (I := I) (c := c) (ctor := ctor)
+          (P := sig.params.length) (params := List.take sig.params.length args)
+          (C := C) (σ := σ) (by simp only [List.length_take]; omega) hsc hidxTor
+        rw [hbpi] at h1
+        have harity : ctor.indices.length = sig.indices.length :=
+          hsigArity c ctor hctor
+        rw [List.map_take, harity, ← hn] at h1
         rw [← hbrEq]
         exact h1
   exact key h σ Δ hσ

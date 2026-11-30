@@ -7,11 +7,13 @@ import Transport.Mltt.ScopedSubst
 
 A `case` whose scrutinee is a `roll` reduces to the branch selected by the
 constructor index.  The typing rule for `case` checks each branch at the
-constructor's *result indices*, substituted by the scrutinee's full index
-list, while the case result substitutes the index suffix of that list.  A
-constructor result index is scoped by the family parameters, so the two
-substitutions agree on it; the theorem carries `WellFormedSig` for that
-scoping fact.
+`Π`-telescope `branchPi`, instantiated at the scrutinee's parameters, while the
+case result substitutes the scrutinee's index suffix into the motive.  For a
+nullary constructor the telescope is empty, so the branch type is the motive
+instantiated at the `roll` term and the constructor's result indices; the case
+result is the same instantiation, because the roll's argument list is exactly
+the family parameters and the index suffix is exactly the constructor result
+indices.
 
 `caseIota_preserves_hasType` proves this for the nullary case.  The
 computation rule itself is `StepConv.caseIota`.
@@ -26,7 +28,6 @@ theorem caseIota_preserves_hasType {env : Env} {Γ : Ctx} {I n c : Nat}
     {sig : IndSig} {ctor : CtorSig} {args brs : List Tm} {C br A : Tm}
     (hsig : lookupIndStrict env I = some sig)
     (hctor : lookupCtor sig c = some ctor)
-    (hwf : WellFormedSig sig)
     (hparam : ctor.paramTys = []) (hrec : ctor.recArgs = [])
     (hbr : Tm.branch brs c = some br)
     (h : HasType env Γ (.case I n (.roll I c args) C brs) A) :
@@ -55,33 +56,13 @@ theorem caseIota_preserves_hasType {env : Env} {Γ : Ctx} {I n c : Nat}
       -- A nullary constructor takes exactly the family parameters.
       have harglen : args.length = sig.params.length := by
         simpa [hparam, hrec] using hlenr
-      have hbranch := hbrc c ctor br hctor hbr hparam hrec
-      -- The branch substitutes the scrutinee's index list, which extends the
-      -- constructor's parameter list by its result indices.  A constructor
-      -- result index mentions only the parameters, so the extra entries do not
-      -- change its substitution.
-      have hmem : ctor ∈ sig.ctors := by
-        unfold lookupCtor lookup at hctor
-        cases hc : sig.ctors[c]? with
-        | none => simp [hc] at hctor
-        | some x =>
-            simp [hc] at hctor
-            subst hctor
-            exact List.mem_iff_getElem?.mpr ⟨c, hc⟩
-      have hsubeq :
-          List.map (substMany (args ++ List.map (substMany args) ctor.indices))
-              ctor.indices
-            = List.map (substMany args) ctor.indices := by
-        apply List.map_congr_left
-        intro d hd
-        apply substMany_append_of_wellScoped
-        have hsc : WellScoped args.length d := by
-          rw [harglen]
-          exact (hwf.2.2 ctor hmem).2.1 d hd
-        exact hsc
+      have hbranch := hbrc c ctor br hctor hbr
+      rw [branchPi_nullary hparam hrec] at hbranch
+      -- The branch substitutes the constructor's result indices at the
+      -- parameters, which for a nullary constructor are exactly the roll's
+      -- argument list.  The case result is the same instantiation.
       rw [← harglen] at hbranch ⊢
       simp only [List.take_length, List.take_left, List.drop_left] at hbranch ⊢
-      rw [hsubeq] at hbranch
       exact hbranch
 
 /-! ## A non-vacuity witness
@@ -172,7 +153,7 @@ private theorem eqIotaCase_hasType :
     eqIotaRoll_hasType ?_ (by simp [eqIotaBrs, Eq_sig]) ?_
   · simp [Eq_sig]
   · exact HasType.sort _ 0
-  · intro c ctor br hc hb hp hr
+  · intro c ctor br hc hb
     cases c with
     | zero =>
         rw [lookupCtor_Eq_sig_zero] at hc
@@ -180,6 +161,8 @@ private theorem eqIotaCase_hasType :
         subst ctor
         simp [eqIotaBrs, Tm.branch] at hb
         subst br
+        rw [branchPi_nullary (by simp [Transport.Mltt.Weaken.eqCtor])
+          (by simp [Transport.Mltt.Weaken.eqCtor])]
         simpa [substMany, Tm.subst] using
           (HasType.var eqCtx 1 (.sort 0) eqIotaCtx_one)
     | succ k =>
@@ -197,7 +180,6 @@ theorem caseIota_witness :
   exact ⟨eqIotaCase_hasType,
     caseIota_preserves_hasType (brs := eqIotaBrs) (br := .var 1)
       lookupIndStrict_Eq_sig_zero lookupCtor_Eq_sig_zero
-      eq_sig_wellFormed
       (by simp [Transport.Mltt.Weaken.eqCtor])
       (by simp [Transport.Mltt.Weaken.eqCtor]) hbr
       eqIotaCase_hasType⟩
