@@ -23,6 +23,20 @@ must extend `StepDepCtx`.  This mirrors `Transport.Mltt.StepConv`/`ConvFull`,
 where the closure is taken over the compatible relation rather than over the
 head relation.  `StepDepStar.ofStep` and `StepDepConv.ofStep` embed the head
 relation into each closure.
+
+`StepDepConv` is also a congruence for every term former: `pi`, `lam`, `app`,
+`fix`, `ind`, `roll` and `case` each have a constructor, and the two list
+positions (`ind`/`roll` arguments and `case` branches) are lifted pointwise by
+the mutually defined `StepDepConvList`.  The equivalence constructors and the
+contextual embedding are kept alongside.
+
+The `app` congruence closes the substitution obligation of a dependent
+function application: `StepDepConv.subst0` substitutes convertible arguments
+into a fixed family by a beta-preimage argument.  The application
+`app (lam (sort 0) B) u` beta-reduces to `subst0 u B`, the `app` congruence
+moves its argument position to `u'`, and `app (lam (sort 0) B) u'`
+beta-reduces to `subst0 u' B`; the two beta steps sit on the two ends of one
+congruence step.  No induction on `B` is needed.
 -/
 
 namespace Transport.Mltt.Dependent
@@ -45,13 +59,51 @@ inductive StepDepStar (env : Env) : Tm → Tm → Prop
   | trans {t u v : Tm} : StepDepStar env t u → StepDepStar env u v →
       StepDepStar env t v
 
-/-- Equivalence closure of the contextual step relation `StepDepCtx`. -/
+/-! ## Conversion and pointwise list congruence -/
+
+/-! `StepDepConv` and `StepDepConvList` are mutually defined: the former lifts
+the latter over `ind`/`roll` arguments and `case` branches, and the latter is
+built from the former position by position.  A nested container such as
+`List.Forall2 (StepDepConv env)` cannot serve as the premise directly — the
+kernel rejects the occurrence of the relation inside a function-typed parameter
+of a plain definition as non-strictly-positive, and this toolchain's core has no
+inductive `List.Forall₂` to nest through regardless. -/
+mutual
+/-- Equivalence closure of the contextual step relation `StepDepCtx`, and a
+congruence for every term former. -/
 inductive StepDepConv (env : Env) : Tm → Tm → Prop
   | refl (t : Tm) : StepDepConv env t t
   | step {t t' : Tm} : StepDepCtx env t t' → StepDepConv env t t'
   | symm {t t' : Tm} : StepDepConv env t t' → StepDepConv env t' t
   | trans {t u v : Tm} : StepDepConv env t u → StepDepConv env u v →
       StepDepConv env t v
+  | pi {A A' B B' : Tm} : StepDepConv env A A' → StepDepConv env B B' →
+      StepDepConv env (.pi A B) (.pi A' B')
+  | lam {A A' t t' : Tm} : StepDepConv env A A' → StepDepConv env t t' →
+      StepDepConv env (.lam A t) (.lam A' t')
+  | app {f f' u u' : Tm} : StepDepConv env f f' → StepDepConv env u u' →
+      StepDepConv env (.app f u) (.app f' u')
+  | fix {A A' t t' : Tm} : StepDepConv env A A' → StepDepConv env t t' →
+      StepDepConv env (.fix A t) (.fix A' t')
+  | ind {I : Nat} {args args' : List Tm} :
+      StepDepConvList env args args' →
+      StepDepConv env (.ind I args) (.ind I args')
+  | roll {I c : Nat} {args args' : List Tm} :
+      StepDepConvList env args args' →
+      StepDepConv env (.roll I c args) (.roll I c args')
+  | case {I n : Nat} {scrut scrut' C C' : Tm} {brs brs' : List Tm} :
+      StepDepConv env scrut scrut' → StepDepConv env C C' →
+      StepDepConvList env brs brs' →
+      StepDepConv env (.case I n scrut C brs) (.case I n scrut' C' brs')
+
+/-- Pointwise congruence on lists of terms: the arguments of `ind` and `roll`
+and the branches of a `case` are compared position by position. -/
+inductive StepDepConvList (env : Env) : List Tm → List Tm → Prop
+  | nil : StepDepConvList env [] []
+  | cons {t t' : Tm} {ts ts' : List Tm} :
+      StepDepConv env t t' → StepDepConvList env ts ts' →
+      StepDepConvList env (t :: ts) (t' :: ts')
+end
 
 /-! ## Embedding the head relation -/
 
@@ -64,6 +116,32 @@ theorem StepDepStar.ofStep {env : Env} {t t' : Tm} (h : StepDep env t t') :
 theorem StepDepConv.ofStep {env : Env} {t t' : Tm} (h : StepDep env t t') :
     StepDepConv env t t' :=
   .step (.ofStep h)
+
+/-! ## Congruence
+
+The substitution congruence needed by the `appArg`/dependent-application
+boundary is discharged by a beta preimage, exactly as for `ConvFull` in
+`Transport.Mltt.ConvSubst0`: the argument moves inside one application family
+by `StepDepConv.app`, and the two sides are beta-reducts of that family.  The
+`case` constructor's list position is not reached; only `app` is needed.
+-/
+
+/-- Substituting convertible arguments into a fixed family gives convertible
+terms. -/
+theorem StepDepConv.subst0 {env : Env} {u u' B : Tm}
+    (h : StepDepConv env u u') :
+    StepDepConv env (Tm.subst0 u B) (Tm.subst0 u' B) := by
+  -- Both substituted terms are beta-reducts of one shared application family,
+  -- and the `app` congruence steps that family's argument.
+  have h₁ : StepDepConv env (.app (.lam (.sort 0) B) u) (Tm.subst0 u B) :=
+    StepDepConv.ofStep (StepDep.beta (.sort 0) B u)
+  have h₂ : StepDepConv env (.app (.lam (.sort 0) B) u)
+      (.app (.lam (.sort 0) B) u') :=
+    StepDepConv.app (StepDepConv.refl (.lam (.sort 0) B)) h
+  have h₃ : StepDepConv env (.app (.lam (.sort 0) B) u') (Tm.subst0 u' B) :=
+    StepDepConv.ofStep (StepDep.beta (.sort 0) B u')
+  exact StepDepConv.trans (StepDepConv.symm h₁)
+    (StepDepConv.trans h₂ h₃)
 
 /-! ## Reflexive-transitive closure -/
 

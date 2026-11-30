@@ -102,6 +102,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | dependent beta subject reduction | `Transport.Mltt.Dependent.betaDep_preserves_hasType` |
 | dependent step relation with iota and beta | `StepDep.iota`, `StepDep.beta`, `stepDep_beta_hasType` |
 | dependent contextual step closure | `StepDepCtx`, `StepDepStar`, `StepDepConv` |
+| dependent conversion congruence | `StepDepConv.pi`/`lam`/`app`/`fix`/`ind`/`roll`/`case`, `StepDepConvList`, `StepDepConv.subst0` |
 | typing up to dependent conversion | `HasTypeDepConv`, `betaDepConv_preserves_hasType` |
 | iota typing up to conversion | `stepDep_iota_hasTypeConv`, `HasTypeDepFun.toDep` |
 | transport theorem schema | `Transport.transport_theorem` |
