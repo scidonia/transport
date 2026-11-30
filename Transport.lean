@@ -61,3 +61,4 @@ import Transport.Mltt.CaseScrutTyped
 import Transport.Mltt.StepDepTyped
 import Transport.Mltt.WeakenGeneral
 import Transport.Mltt.Progress
+import Transport.Mltt.ProgressFull

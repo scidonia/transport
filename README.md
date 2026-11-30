@@ -79,6 +79,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | general old-judgment renaming | `hasType_rename_general`, `EnvIndexArity` |
 | general weakening | `hasType_weaken_general` |
 | function-fragment progress | `Value`, `FunFrag`, `progress_function` |
+| full-core progress | `ValueFull`, `CoreFrag`, `progress_full` |
 | dependent case renaming with branch telescopes | `hasTypeDep_rename_general`, `EnvBranchOrdered` |
 | general old-judgment substitution | `hasType_subst_general` |
 | dependent substitution with branch telescopes | `hasTypeDep_subst_general` |
