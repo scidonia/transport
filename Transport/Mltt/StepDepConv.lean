@@ -5,9 +5,9 @@ import Transport.Mltt.StepDep
 
 `Transport.Mltt.StepDep` defines `StepDep env`, the head-only reduction
 relation with the `iota` and `beta` rules and no congruence rules.  Reduction
-under an application argument or a `case` scrutinee is supplied here as the
-compatible closure `StepDepCtx env`, whose `appArg` and `caseScrut`
-constructors lift the relation into a term's subpositions.
+under an application's function or argument, or a `case` scrutinee, is supplied
+here as the compatible closure `StepDepCtx env`, whose `appFun`, `appArg` and
+`caseScrut` constructors lift the relation into a term's subpositions.
 
 The reflexive-transitive closure `StepDepStar env` and the equivalence closure
 `StepDepConv env` are taken over `StepDepCtx`, the one-step relation that
@@ -42,9 +42,11 @@ congruence step.  No induction on `B` is needed.
 namespace Transport.Mltt.Dependent
 
 /-- Compatible (contextual) closure of `StepDep`: a head step, reduction under
-an application's argument, or reduction of a `case` scrutinee. -/
+an application's function or argument, or reduction of a `case` scrutinee. -/
 inductive StepDepCtx (env : Env) : Tm → Tm → Prop
   | ofStep {t t' : Tm} : StepDep env t t' → StepDepCtx env t t'
+  | appFun {f f' u : Tm} : StepDepCtx env f f' →
+      StepDepCtx env (.app f u) (.app f' u)
   | appArg {f u u' : Tm} : StepDepCtx env u u' →
       StepDepCtx env (.app f u) (.app f u')
   | caseScrut {I n : Nat} {s s' C : Tm} {brs : List Tm} :

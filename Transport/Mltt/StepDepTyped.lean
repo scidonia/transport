@@ -3,10 +3,11 @@ import Transport.Mltt.HasTypeDepConv
 /-!
 # The well-typed fragment of the dependent contextual step
 
-`StepDepCtx env` is untyped: its `appArg` and `caseScrut` constructors lift a
-contextual step into a term's subpositions without asking that the endpoints
-be typed.  `StepDepTyped env Γ A t t'` filters that relation to the steps whose
-two endpoints are both typed at `A`, up to conversion.  It is a filter on
+`StepDepCtx env` is untyped: its `appFun`, `appArg` and `caseScrut`
+constructors lift a contextual step into a term's subpositions without asking
+that the endpoints be typed.  `StepDepTyped env Γ A t t'` filters that
+relation to the steps whose two endpoints are both typed at `A`, up to
+conversion.  It is a filter on
 `StepDepCtx`, not a new reduction rule: nothing is added to the untyped
 relation, and `StepDepCtx` itself gains no typing fields.
 
