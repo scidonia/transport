@@ -25,6 +25,7 @@ namespace Transport.Mltt.Dependent
 open Transport.Mltt
 open Transport.Mltt.Scoped
 open Transport.Mltt.Weaken
+open Transport.Mltt.Subst
 open Transport.Mltt.Conventions
 
 theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
@@ -41,6 +42,76 @@ theorem hasTypeDep_subst_general {env : Env} {Γ Δ : Ctx} {σ : Nat → Tm}
     | ofHasType h' =>
         intro σ Δ hσ
         exact HasTypeDep.ofHasType (hasType_subst_general hEnv hArity hσ h')
+    | var Γ x A hx =>
+        intro σ Δ hσ
+        simpa [Tm.subst] using HasTypeDep.ofHasType (hσ x A hx)
+    | sort Γ i =>
+        intro σ Δ _
+        simpa [Tm.subst] using HasTypeDep.sort (env := env) Δ i
+    | pi Γ A B i j hA hB ihA ihB =>
+        intro σ Δ hσ
+        simp only [Tm.subst]
+        have h1 : HasTypeDep env Δ (Tm.subst σ A) (.sort i) := by
+          simpa [Tm.subst] using ihA σ Δ hσ
+        have h2 : HasTypeDep env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) B)
+            (.sort j) := by
+          simpa [Tm.subst] using ihB (Tm.upSub σ) (Tm.subst σ A :: Δ)
+            (CtxMap.extend hEnv hArity hσ)
+        exact HasTypeDep.pi Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) i j h1 h2
+    | lam Γ A t B i hA ht ihA iht =>
+        intro σ Δ hσ
+        simp only [Tm.subst]
+        have h1 : HasTypeDep env Δ (Tm.subst σ A) (.sort i) := by
+          simpa [Tm.subst] using ihA σ Δ hσ
+        have h2 : HasTypeDep env (Tm.subst σ A :: Δ) (Tm.subst (Tm.upSub σ) t)
+            (Tm.subst (Tm.upSub σ) B) := by
+          simpa [Tm.subst] using iht (Tm.upSub σ) (Tm.subst σ A :: Δ)
+            (CtxMap.extend hEnv hArity hσ)
+        exact HasTypeDep.lam Δ (Tm.subst σ A) (Tm.subst (Tm.upSub σ) t)
+          (Tm.subst (Tm.upSub σ) B) i h1 h2
+    | app Γ t u A B ht hu iht ihu =>
+        intro σ Δ hσ
+        simp only [Tm.subst]
+        have h1 : HasTypeDep env Δ (Tm.subst σ t)
+            (.pi (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B)) := by
+          simpa [Tm.subst] using iht σ Δ hσ
+        have h2 : HasTypeDep env Δ (Tm.subst σ u) (Tm.subst σ A) := by
+          simpa [Tm.subst] using ihu σ Δ hσ
+        rw [subst_subst0]
+        exact HasTypeDep.app Δ (Tm.subst σ t) (Tm.subst σ u)
+          (Tm.subst σ A) (Tm.subst (Tm.upSub σ) B) h1 h2
+    | ind Γ I sig args hsig hlen hargs ihargs =>
+        intro σ Δ hσ
+        simp only [Tm.subst]
+        have hwf : WellFormedSig sig := hEnv I sig (lookupInd_of_lookupIndStrict hsig)
+        have hparams := sigParams_subst sig hwf args (by omega) σ
+        have hidxs := sigIndices_subst sig hwf args (by omega) σ
+        have hsplit :
+            List.map (substMany (List.map (Tm.subst σ) args)) sig.params ++
+              List.map (substParams (List.take sig.params.length
+                (List.map (Tm.subst σ) args))) sig.indices
+            = List.map (Tm.subst σ)
+                (List.map (substMany args) sig.params ++
+                  List.map (substParams (List.take sig.params.length args)) sig.indices) := by
+          rw [List.map_append, hparams, hidxs]
+        refine HasTypeDep.ind Δ I sig (List.map (Tm.subst σ) args) hsig ?_ ?_
+        · simp only [List.length_map]; omega
+        · intro i a A ha hA
+          rw [hsplit, List.getElem?_map] at hA
+          rw [List.getElem?_map] at ha
+          cases harg : args[i]? with
+          | none => simp [harg] at ha
+          | some a0 =>
+              simp [harg] at ha
+              cases htyp : (List.map (substMany args) sig.params ++
+                  List.map (substParams (List.take sig.params.length args)) sig.indices)[i]? with
+              | none => simp [htyp] at hA
+              | some A0 =>
+                  simp [htyp] at hA
+                  have h1 := ihargs i a0 A0 harg htyp σ Δ hσ
+                  cases ha
+                  cases hA
+                  exact h1
     | rollDep Γ I sig c ctor args hsig hctor hlen hp hct hrec ihp ihct ihrec =>
         intro σ Δ hσ
         simp only [Tm.subst]

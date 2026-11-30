@@ -19,8 +19,11 @@ the constructor's result indices and the `roll` term, the non-recursive case
 branch `Π Δ_i. P u_i (c_i Δ_i)`.
 
 The relation is separate from `HasType` so the existing Eq weakening and beta
-proofs keep their current induction.  `ofHasType` embeds the old judgment;
-`caseDep` adds the dependent case.  Renaming is proved in
+proofs keep their current induction.  `ofHasType` embeds the old judgment.
+The term formers `var`, `sort`, `pi`, `lam`, `app`, and `ind` are also
+constructors of their own, with `HasTypeDep` premises, so a derivation need
+not pass through `ofHasType` at each step.  `caseDep` adds the dependent case.
+Renaming is proved in
 `Transport.Mltt.HasTypeDepRename`, under the telescope-ordering invariant
 `EnvBranchOrdered` that the depth-aware reading needs.
 -/
@@ -103,6 +106,32 @@ def branchLam (I : Nat) (ctor : CtorSig) (params : List Tm) (br : Tm) : Tm :=
 /-- Typing with dependent elimination. -/
 inductive HasTypeDep (env : Env) : Ctx → Tm → Tm → Prop
   | ofHasType {Γ : Ctx} {t A : Tm} : HasType env Γ t A → HasTypeDep env Γ t A
+  | var (Γ : Ctx) (x : Nat) (A : Tm) :
+      ctxLookup Γ x = some A →
+      HasTypeDep env Γ (.var x) A
+  | sort (Γ : Ctx) (i : Nat) :
+      HasTypeDep env Γ (.sort i) (.sort (i + 1))
+  | pi (Γ : Ctx) (A B : Tm) (i j : Nat) :
+      HasTypeDep env Γ A (.sort i) →
+      HasTypeDep env (ctxExtend Γ A) B (.sort j) →
+      HasTypeDep env Γ (.pi A B) (.sort (Nat.max i j))
+  | lam (Γ : Ctx) (A t B : Tm) (i : Nat) :
+      HasTypeDep env Γ A (.sort i) →
+      HasTypeDep env (ctxExtend Γ A) t B →
+      HasTypeDep env Γ (.lam A t) (.pi A B)
+  | app (Γ : Ctx) (t u A B : Tm) :
+      HasTypeDep env Γ t (.pi A B) →
+      HasTypeDep env Γ u A →
+      HasTypeDep env Γ (.app t u) (Tm.subst0 u B)
+  | ind (Γ : Ctx) (I : Nat) (sig : IndSig) (args : List Tm) :
+      lookupIndStrict env I = some sig →
+      args.length = sig.params.length + sig.indices.length →
+      (∀ (i : Nat) (a A : Tm),
+        args[i]? = some a →
+        ((sig.params.map (substMany args)) ++
+          (sig.indices.map (substParams (args.take sig.params.length))))[i]? = some A →
+        HasTypeDep env Γ a A) →
+      HasTypeDep env Γ (.ind I args) (.sort (sig.level + 1))
   | rollDep (Γ : Ctx) (I : Nat) (sig : IndSig) (c : Nat) (ctor : CtorSig)
       (args : List Tm) :
       lookupIndStrict env I = some sig →

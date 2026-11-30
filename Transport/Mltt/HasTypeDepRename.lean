@@ -293,6 +293,77 @@ theorem hasTypeDep_rename_general {env : Env} {Γ Δ : Ctx} {ρ : Nat → Nat}
     | ofHasType h' =>
         intro ρ Δ hwk
         exact HasTypeDep.ofHasType (hasType_rename_general hEnv hArity hwk h')
+    | var Γ x A hx =>
+        intro ρ Δ hwk
+        simp only [Tm.rename]
+        exact HasTypeDep.var Δ (ρ x) (Tm.rename ρ A) (hwk x A hx)
+    | sort Γ i =>
+        intro ρ Δ _
+        simpa [Tm.rename] using HasTypeDep.sort (env := env) Δ i
+    | pi Γ A B i j hA hB ihA ihB =>
+        intro ρ Δ hwk
+        simp only [Tm.rename]
+        have h1 : HasTypeDep env Δ (Tm.rename ρ A) (.sort i) := by
+          simpa [Tm.rename] using ihA ρ Δ hwk
+        have h2 : HasTypeDep env (Tm.rename ρ A :: Δ) (Tm.rename (Tm.upRen ρ) B)
+            (.sort j) := by
+          simpa [Tm.rename] using ihB (Tm.upRen ρ) (Tm.rename ρ A :: Δ) (Wk_extend hwk A)
+        exact HasTypeDep.pi Δ (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B) i j h1 h2
+    | lam Γ A t B i hA ht ihA iht =>
+        intro ρ Δ hwk
+        simp only [Tm.rename]
+        have h1 : HasTypeDep env Δ (Tm.rename ρ A) (.sort i) := by
+          simpa [Tm.rename] using ihA ρ Δ hwk
+        have h2 : HasTypeDep env (Tm.rename ρ A :: Δ) (Tm.rename (Tm.upRen ρ) t)
+            (Tm.rename (Tm.upRen ρ) B) := by
+          simpa [Tm.rename] using iht (Tm.upRen ρ) (Tm.rename ρ A :: Δ) (Wk_extend hwk A)
+        exact HasTypeDep.lam Δ (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) t)
+          (Tm.rename (Tm.upRen ρ) B) i h1 h2
+    | app Γ t u A B ht hu iht ihu =>
+        intro ρ Δ hwk
+        simp only [Tm.rename]
+        have h1 : HasTypeDep env Δ (Tm.rename ρ t)
+            (.pi (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B)) := by
+          simpa [Tm.rename] using iht ρ Δ hwk
+        have h2 : HasTypeDep env Δ (Tm.rename ρ u) (Tm.rename ρ A) := by
+          simpa [Tm.rename] using ihu ρ Δ hwk
+        have h := HasTypeDep.app Δ (Tm.rename ρ t) (Tm.rename ρ u)
+          (Tm.rename ρ A) (Tm.rename (Tm.upRen ρ) B) h1 h2
+        rw [subst0_eq_substMany] at h
+        rw [subst0_eq_substMany, rename_substMany]
+        simpa [Tm.upRenN] using h
+    | ind Γ I sig args hsig hlen hargs ihargs =>
+        intro ρ Δ hwk
+        simp only [Tm.rename]
+        have hwf : WellFormedSig sig := hEnv I sig (lookupInd_of_lookupIndStrict hsig)
+        have hparams := sigParams_rename sig hwf args (by omega) ρ
+        have hidxs := sigIndices_rename sig hwf args (by omega) ρ
+        have hsplit :
+            List.map (substMany (List.map (Tm.rename ρ) args)) sig.params ++
+              List.map (substParams (List.take sig.params.length
+                (List.map (Tm.rename ρ) args))) sig.indices
+            = List.map (Tm.rename ρ)
+                (List.map (substMany args) sig.params ++
+                  List.map (substParams (List.take sig.params.length args)) sig.indices) := by
+          rw [List.map_append, hparams, hidxs]
+        refine HasTypeDep.ind Δ I sig (List.map (Tm.rename ρ) args) hsig ?_ ?_
+        · simp only [List.length_map]; omega
+        · intro i a A ha hA
+          rw [hsplit, List.getElem?_map] at hA
+          rw [List.getElem?_map] at ha
+          cases harg : args[i]? with
+          | none => simp [harg] at ha
+          | some a0 =>
+              simp [harg] at ha
+              cases htyp : (List.map (substMany args) sig.params ++
+                  List.map (substParams (List.take sig.params.length args)) sig.indices)[i]? with
+              | none => simp [htyp] at hA
+              | some A0 =>
+                  simp [htyp] at hA
+                  have h1 := ihargs i a0 A0 harg htyp ρ Δ hwk
+                  cases ha
+                  cases hA
+                  exact h1
     | rollDep Γ I sig c ctor args hsig hctor hlen hp hct hrec ihp ihct ihrec =>
         intro ρ Δ hwk
         simp only [Tm.rename]
