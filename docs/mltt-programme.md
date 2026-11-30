@@ -247,7 +247,7 @@ obligations (T1--T10) and their current status are in §13 of that note.
 | milestone | acceptance |
 | --- | --- |
 | M1 | self-contained `HasType` over the uniform core, with `rollDep`/`caseDep` and no `ofHasType` dependency |
-| M2 | `VecDep.cons` typed through `rollDep`; a `Vec`/`Fin` case remains |
+| M2 | a `Vec`/`Fin` case validation witness; no general recursor yet |
 | M3 | `Conv` and typing up to conversion; beta/J/case subject reduction |
 | M4 | general weakening/substitution; telescope contexts |
 | M5 | progress, SN, confluence, canonicity, decidability for the fragment |
@@ -257,9 +257,10 @@ obligations (T1--T10) and their current status are in §13 of that note.
 
 The current commits are the start of M1: the uniform signatures and their
 gate are checked; the dependent case and motive are present as a separate
-relation.  `VecDep.cons` is now typed through `rollDep`
-(`Transport.Mltt.Conventions.vecDep_cons_hasType`).  The next concrete step is
-the self-contained core: remove `HasTypeDep.ofHasType`.
+relation.  `VecDep.cons` is typed through `rollDep`
+(`Transport.Mltt.Conventions.vecDep_cons_hasType`) as a validation witness, not
+a metatheorem.  The next real step is the self-contained core: remove
+`HasTypeDep.ofHasType`.
 
 ## 8. Boundary of the current claims
 
