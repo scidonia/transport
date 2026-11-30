@@ -248,7 +248,7 @@ obligations (T1--T10) and their current status are in §13 of that note.
 | --- | --- |
 | M1 | self-contained `HasType` over the uniform core, with `rollDep`/`caseDep` and no `ofHasType` dependency |
 | M2 | a `Vec`/`Fin` case validation witness; no general recursor yet |
-| M3 | `Conv` and typing up to conversion; beta/J/case subject reduction |
+| M3 | `Conv` and typing up to conversion; beta/J/case subject reduction (dependent beta done) |
 | M4 | general weakening/substitution; telescope contexts |
 | M5 | progress, SN, confluence, canonicity, decidability for the fragment |
 | M6 | CwF/term model/initiality; HoTT interpretation |

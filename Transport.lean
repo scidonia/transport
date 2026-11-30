@@ -51,3 +51,4 @@ import Transport.Mltt.JIota
 import Transport.Mltt.BranchApply
 import Transport.Mltt.StepDep
 import Transport.Mltt.VecDep
+import Transport.Mltt.BetaDep
