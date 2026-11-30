@@ -98,6 +98,7 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | J/refl computation instance | `jIota_preserves_hasType` |
 | branch telescope application typing | `applyMany`, `branchApply_hasType` |
 | full-convention dependent iota | `StepDep.iota`, `stepDep_iota_hasType` |
+| dependent `Vec` constructor `cons` | `Transport.Mltt.Conventions.vecDep_cons_hasType` |
 | transport theorem schema | `Transport.transport_theorem` |
 | general transport step and composition | `Transport.transport_along`, `Transport.transport_theorem_comp` |
 | general substitution coherence | `Transport.TransportData.Subst`, `Transport.transport_subst_typing`; example `identitySubst` |
