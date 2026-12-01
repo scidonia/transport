@@ -55,6 +55,7 @@ import Transport.Mltt.VecDep
 import Transport.Mltt.BetaDep
 import Transport.Mltt.StepDepConv
 import Transport.Mltt.HasTypeDepConv
+import Transport.Mltt.AppFunTyped
 import Transport.Mltt.StepDepIotaConv
 import Transport.Mltt.AppArgTyped
 import Transport.Mltt.CaseScrutTyped
