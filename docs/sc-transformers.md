@@ -14,7 +14,10 @@ This is the 0/1/2-level certificate layer only. The development does not
 construct a residual-program calling protocol, a supercompiler loop, 3-cells or
 2-transformers, or a HoTT/∞-groupoid model; the `Path` inductive is a
 `Type`-valued walk, not an identity type, a groupoid, or a π₁ quotient. Concrete
-instances on real program outputs are also outside this development.
+instances on real program outputs are outside this module; the
+[sc-examples.md](sc-examples.md) page is a separate layer above it, and the π1
+localization page [sc-localization2.md](sc-localization2.md) treats
+`Path`-adjacent certificate paths without reinterpreting `Path` here.
 
 ## Statement
 
@@ -388,11 +391,9 @@ The module is checked in the repository toolchain with
 nix develop -c lake build Transport.SCTransform
 ```
 
-which exits 0 and emits no diagnostics. The root module `Transport.lean` does
-not import `Transport.SCTransform`, and a bare `lake build` builds only the
-import closure of that root module; it therefore does not compile this file and
-says nothing about it. The per-module target above is the check that covers this
-page's declarations.
+which exits 0 and emits no diagnostics. The root module `Transport.lean` imports
+`Transport.SCTransform`, so a bare `lake build` covers this file; the per-module
+target above remains the direct check of this page's declarations.
 
 A `#print axioms` census over the 28 source-written theorems was run from a
 scratch file outside the repository that imports the module. Every footprint is

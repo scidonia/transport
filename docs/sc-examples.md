@@ -431,8 +431,11 @@ describes the scope of `Transport.SCTransform`, and this page is a separate
 module above that layer. This page does not claim that `sc-transformers.md` was
 updated.
 
-`Transport.lean` is unchanged, and the root build does not cover this module;
-the per-module target in the previous section is the check.
+At this module's acceptance, `Transport.lean` gained
+`import Transport.SCExamples`; the root build now covers this module. The
+per-module target in the previous section remains the direct check. The π1
+localization that consumes these examples is
+[sc-localization2.md](sc-localization2.md).
 
 The 1-transformers and the certificate 2-category are
 [sc-transformers.md](sc-transformers.md); the residual calling protocol is

@@ -12,7 +12,9 @@ This is the π0/observable-quotient layer: `EqvGen` classes are connected
 components of the graph, and the quotient is a set of components, not a
 higher-categorical path object. No identity type, dependent transport, or
 ∞-groupoid model is constructed here, and no full HoTT model of the
-supercompiling graph is claimed; the HoTT layer remains `cubical/`.
+supercompiling graph is claimed; the HoTT layer remains `cubical/`. The
+π1-level counterpart, which adds certificate paths and a groupoid localization
+while keeping this π0 boundary, is [sc-localization2.md](sc-localization2.md).
 
 ## Statement
 
