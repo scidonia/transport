@@ -7,6 +7,11 @@ each theorem needs, and where the boundary of the mechanised result is.  The
 problem statement is [transport-mltt.md](transport-mltt.md); the paper plan is
 [paper.md](paper.md).
 
+The certificate calculus and its model are documented separately:
+[sc-transformers.md](sc-transformers.md), [sc-localization.md](sc-localization.md),
+[sc-localization2.md](sc-localization2.md), [sc-examples.md](sc-examples.md),
+[sc-model.md](sc-model.md), and [residual-protocol.md](residual-protocol.md).
+
 ## Build and trust
 
 ```bash
