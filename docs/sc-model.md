@@ -433,11 +433,9 @@ The per-module target is the check that covers this page's declarations:
 nix develop -c lake build Transport.SCModel
 ```
 
-The root module `Transport.lean` does not import `Transport.SCModel` at this
-revision, so a bare `nix develop -c lake build` builds only the root module's
-import closure and does not compile this file. The root build is therefore
-non-coverage for this page, and the per-module target above is the check that
-covers it.
+The root module `Transport.lean` imports `Transport.SCModel`, so a bare
+`nix develop -c lake build` compiles this module as part of the root closure;
+the per-module target above is the narrower check.
 
 A scan for `sorry`, `admit`, `native_decide`, `Classical.choice`, and a
 top-level `axiom` over `Transport/SCModel.lean` finds nothing.

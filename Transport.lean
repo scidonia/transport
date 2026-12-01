@@ -69,3 +69,5 @@ import Transport.SCTransform
 import Transport.SCExamples
 import Transport.ActionStutter
 import Transport.SCLocalization2
+import Transport.SCModel
+import Transport.SCTransform2

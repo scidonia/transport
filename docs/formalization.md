@@ -10,7 +10,8 @@ problem statement is [transport-mltt.md](transport-mltt.md); the paper plan is
 The certificate calculus and its model are documented separately:
 [sc-transformers.md](sc-transformers.md), [sc-localization.md](sc-localization.md),
 [sc-localization2.md](sc-localization2.md), [sc-examples.md](sc-examples.md),
-[sc-model.md](sc-model.md), and [residual-protocol.md](residual-protocol.md).
+[sc-model.md](sc-model.md), [sc-transformers2.md](sc-transformers2.md), and
+[residual-protocol.md](residual-protocol.md).
 
 ## Build and trust
 

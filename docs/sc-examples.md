@@ -417,7 +417,8 @@ The module contains examples only. It constructs no general supercompiler, no
 supercompiler loop, and no extension of the residual protocol beyond the reverse
 instance used here. It constructs no 3-cells or 2-transformers, no higher
 supercompilation, and no HoTT or ∞-groupoid model; the `Path` inductive remains
-a `Type`-valued walk rather than an identity type.
+a `Type`-valued walk rather than an identity type. The higher layer above this
+one, 2-transformers and 3-cells, is [sc-transformers2.md](sc-transformers2.md).
 
 The 2-cell's source is the presented subgraph `runGraph` of this one run, not
 the full `Step RevProg` graph. The presentation is justified by `runRed_step`,

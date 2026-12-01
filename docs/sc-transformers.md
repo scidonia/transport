@@ -10,9 +10,11 @@ reduction paths are the 2-cells. The four primitive transformer kinds
 structure, and the coherence obligations of the two 2-cell compositions are
 explicit equalities of 2-cell data.
 
-This is the 0/1/2-level certificate layer only. The development does not
-construct a residual-program calling protocol, a supercompiler loop, 3-cells or
-2-transformers, or a HoTT/∞-groupoid model; the `Path` inductive is a
+This module is the 0/1/2-level certificate layer only. It does not construct
+3-cells or 2-transformers, a supercompiler loop, or a HoTT/∞-groupoid model; the
+higher layer is [sc-transformers2.md](sc-transformers2.md) and the
+residual-program calling protocol is
+[residual-protocol.md](residual-protocol.md). The `Path` inductive is a
 `Type`-valued walk, not an identity type, a groupoid, or a π₁ quotient. Concrete
 instances on real program outputs are outside this module; the
 [sc-examples.md](sc-examples.md) page is a separate layer above it, and the π1
