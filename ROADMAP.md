@@ -1,9 +1,39 @@
 # Transport metatheory roadmap
 
-This roadmap covers the next metatheory layer after the single typing core and
+This roadmap covers the metatheory layer after the single typing core and
 full-core progress. Items are independent only where the dependency graph says
 so; `C2` consumes the conversion judgment from `C1`, and `C3` consumes both.
-`D1` is an independent documentation/API-vocabulary item.
+`D1` is an independent documentation/API-vocabulary item. `H1` is the first
+observation/localization item: it formalizes the quotient statement behind
+“supercompilation reaches more terms but observes the same structure”, without
+claiming a full HoTT model.
+
+## Aim
+
+The aim is not only type-preserving supercompilation. It is to describe
+supercompilation as a family of **accessible transformations** on a directed
+reduction graph and to prove that the extra transformations do not change the
+observable structure after closure.
+
+Let `R` be ordinary reduction (beta, iota, …) and `S` the supercompilation
+graph, with `R ⊆ S`. `S` adds compute, generalise, and fold edges. Folding can
+return to an earlier configuration, so `S` is not a well-founded reduction
+relation with a larger result set; it is a graph with cycles. The mathematical
+object is therefore a quotient/localization, not a superset of reduction.
+
+The intended statement is:
+
+> If every `S` edge is certified to lie in the equivalence closure of `R`,
+> then `EqvGen S = EqvGen R`; every observation invariant on `R` factors
+> through both quotients, and the `π0`/shape layer is unchanged.
+
+The homotopy reading is that reduction and supercompilation present the same
+observable groupoid up to localization: folds and generalisations add paths,
+not new observable components. A full HoTT claim requires a model in which
+those paths are identity paths and transport is the identity-type transport;
+the first item, `H1`, proves only the quotient/`π0` layer and states that
+boundary explicitly. The CwF/∞-groupoid model and the full transport theorem
+for the supercompiling graph remain open.
 
 The collector is `dag/transport-mltt`, based on `origin/main`. Items deliver by
 branch into the collector; no final pull request is authorized by this roadmap.
@@ -17,6 +47,9 @@ evidence.
 - `C3` consumes `C1` and `C2` to type index-changing case scrutiny.
 - `D1` produces current documentation and legacy-name labels; it consumes no
   code item.
+- `H1` produces an abstract transformation graph, equivalence closure, and
+  observation factorization theorem; it consumes only the core relations and
+  does not depend on the typed-reduction items.
 
 ## Items
 
@@ -26,6 +59,7 @@ evidence.
 | C2 | A derivational `StepDepTyped` has beta/iota/appFun/appArg/caseScrut constructors and subject reduction from source typing. | C1 |
 | C3 | Index-changing `caseScrut` is typed under an explicit typed-context or index-conversion premise. | C1, C2 |
 | D1 | Current docs and API vocabulary no longer present removed `HasTypeDep` names as current. | — |
+| H1 | For a transformation graph with reduction `R` and supercompilation `S`, if `R ⊆ S` and every `S` edge lies in `EqvGen R`, then `EqvGen S = EqvGen R` and every observation invariant on `R` factors through both quotients. | — |
 
 ```json
 {
@@ -125,6 +159,26 @@ evidence.
         "nix develop -c lake build unchanged"
       ],
       "commit": "Label legacy typing vocabulary"
+    },
+    {
+      "id": "H1",
+      "title": "Observation localization for supercompilation",
+      "outcome": "For a transformation graph with reduction R and supercompilation S, if R ⊆ S and every S edge lies in EqvGen R, then EqvGen S = EqvGen R, and every observation invariant on R factors through both quotients; the statement is explicitly the π0/observable-quotient layer, not a full HoTT model.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "Transport/SCLocalization.lean",
+        "docs/sc-localization.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "branch": "wi/h1-sc-localization",
+      "evidence": [
+        "kernel-checked EqvGen inclusion/equality theorem",
+        "observation factorization through both quotients",
+        "explicit boundary: no full HoTT/∞-groupoid claim",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Localize supercompilation observations"
     }
   ]
 }
