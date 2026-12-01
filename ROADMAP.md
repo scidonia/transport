@@ -60,6 +60,11 @@ evidence.
 | C3 | Index-changing `caseScrut` is typed under an explicit typed-context or index-conversion premise. | C1, C2 |
 | D1 | Current docs and API vocabulary no longer present removed `HasTypeDep` names as current. | — |
 | H1 | For a transformation graph with reduction `R` and supercompilation `S`, if `R ⊆ S` and every `S` edge lies in `EqvGen R`, then `EqvGen S = EqvGen R` and every observation invariant on `R` factors through both quotients. | — |
+| H2 | A 2-category of 1-transformers and 2-cell certificates, with the coherence obligations stated explicitly. | — |
+| H3 | Concrete 0-, 1-, and 2-level supercompilation examples on real outputs. | H2 |
+| H4 | A 2-groupoid localization at the pi1 level. | H2, H3 |
+| H5 | A 1-truncated CwF/groupoid semantics for the certificate calculus. | H2, H4 |
+| H6 | 2-transformers, 3-cell coherence, and a concrete higher-supercompilation example. | H2, H3, H4 |
 
 ```json
 {
@@ -95,7 +100,9 @@ evidence.
       "id": "C2",
       "title": "Derivational typed reduction",
       "outcome": "StepDepTyped is a derivational relation with beta, iota, appFun, appArg, and same-instance caseScrut constructors, and subject reduction from source typing is proved without a target-typing field.",
-      "dependsOn": ["C1"],
+      "dependsOn": [
+        "C1"
+      ],
       "ownedPaths": [
         "Transport/Mltt/StepDepTyped.lean",
         "Transport/Mltt/StepDepTypedRel.lean",
@@ -116,7 +123,10 @@ evidence.
       "id": "C3",
       "title": "Index-changing case scrutiny",
       "outcome": "caseScrut is typed when the scrutinee changes family indices, under an explicit typed-context or index-conversion premise that is not hidden in the untyped closure.",
-      "dependsOn": ["C1", "C2"],
+      "dependsOn": [
+        "C1",
+        "C2"
+      ],
       "ownedPaths": [
         "Transport/Mltt/CaseScrutTyped.lean",
         "Transport/Mltt/CaseScrutIndexed.lean",
@@ -179,6 +189,119 @@ evidence.
         "nix develop -c lake build succeeds with no sorry or axiom"
       ],
       "commit": "Localize supercompilation observations"
+    },
+    {
+      "id": "H2",
+      "title": "1-transformers and certificate calculus",
+      "outcome": "A kernel-checked 2-category presentation with 1-transformers (drive, generalise, fold, compute), 2-cell certificates against reduction paths, vertical/horizontal composition, identities, and the coherence obligations stated as explicit fields or laws; no higher supercompilation and no full HoTT model.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "Transport/SCTransform.lean",
+        "docs/sc-transformers.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "branch": "wi/h2-sc-transform",
+      "evidence": [
+        "kernel-checked 1-transformer kinds and source/target data",
+        "certificate 2-cells and vertical/horizontal composition",
+        "coherence obligations as explicit laws or fields",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Establish the 1-transformer certificate calculus"
+    },
+    {
+      "id": "H3",
+      "title": "Concrete 0-, 1-, and 2-level supercompilation examples",
+      "outcome": "Concrete examples on real outputs: a 0-level residual/output configuration, a 1-level transformer with its certificate, and a 2-level coherence cell between two transformer derivations, each kernel-checked and non-vacuous.",
+      "dependsOn": [
+        "H2"
+      ],
+      "ownedPaths": [
+        "Transport/SCExamples.lean",
+        "docs/sc-examples.md"
+      ],
+      "profile": "Standard",
+      "workflow": "lean-proof",
+      "branch": "wi/h3-sc-examples",
+      "evidence": [
+        "0-level concrete output instance",
+        "1-level transformer and certificate instance",
+        "2-level coherence cell instance",
+        "non-vacuity checks for all three",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Add 0-, 1-, and 2-level supercompilation examples"
+    },
+    {
+      "id": "H4",
+      "title": "2-groupoid localization",
+      "outcome": "A 2-groupoid presentation of reduction and supercompilation transformations, with certificates inverted, and a kernel-checked localization statement at the pi1 level; explicitly not the full infinity-groupoid model.",
+      "dependsOn": [
+        "H2",
+        "H3"
+      ],
+      "ownedPaths": [
+        "Transport/SCLocalization2.lean",
+        "docs/sc-localization2.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "branch": "wi/h4-sc-localization2",
+      "evidence": [
+        "2-groupoid presentation and certificate inversion",
+        "kernel-checked localization/equivalence at pi1",
+        "pi0 boundary retained",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Localize the supercompilation 2-groupoid"
+    },
+    {
+      "id": "H5",
+      "title": "CwF and groupoid semantics",
+      "outcome": "A CwF/groupoid semantics for the certificate calculus, with identity, transport, interpretation, and soundness; a 1-truncated model, with the full infinity-groupoid/Cubical model explicitly out of scope.",
+      "dependsOn": [
+        "H2",
+        "H4"
+      ],
+      "ownedPaths": [
+        "Transport/SCModel.lean",
+        "docs/sc-model.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "branch": "wi/h5-sc-model",
+      "evidence": [
+        "CwF/groupoid model data and interpretation",
+        "identity and transport soundness",
+        "explicit 1-truncation boundary",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Model the certificate calculus in a CwF"
+    },
+    {
+      "id": "H6",
+      "title": "2-transformers and higher supercompilation",
+      "outcome": "2-transformers as transformations of derivations/strategies, 3-cell coherence, and a concrete higher-supercompilation example, with the relationship to ordinary fold/generalise coherence made explicit.",
+      "dependsOn": [
+        "H2",
+        "H3",
+        "H4"
+      ],
+      "ownedPaths": [
+        "Transport/SCTransform2.lean",
+        "docs/sc-transformers2.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "branch": "wi/h6-sc-transform2",
+      "evidence": [
+        "2-transformer data and 3-cell coherence",
+        "concrete higher-supercompilation example",
+        "ordinary fold/generalise coherence compatibility",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Add 2-transformers and higher supercompilation"
     }
   ]
 }
