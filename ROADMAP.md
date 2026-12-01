@@ -60,11 +60,12 @@ evidence.
 | C3 | Index-changing `caseScrut` is typed under an explicit typed-context or index-conversion premise. | C1, C2 |
 | D1 | Current docs and API vocabulary no longer present removed `HasTypeDep` names as current. | — |
 | H1 | For a transformation graph with reduction `R` and supercompilation `S`, if `R ⊆ S` and every `S` edge lies in `EqvGen R`, then `EqvGen S = EqvGen R` and every observation invariant on `R` factors through both quotients. | — |
+| R1 | Named residual definitions, calls/returns, folding as a recursive call to an ancestor, guardedness, and a concrete instance. | — |
 | H2 | A 2-category of 1-transformers and 2-cell certificates, with the coherence obligations stated explicitly. | — |
-| H3 | Concrete 0-, 1-, and 2-level supercompilation examples on real outputs. | H2 |
-| H4 | A 2-groupoid localization at the pi1 level. | H2, H3 |
-| H5 | A 1-truncated CwF/groupoid semantics for the certificate calculus. | H2, H4 |
-| H6 | 2-transformers, 3-cell coherence, and a concrete higher-supercompilation example. | H2, H3, H4 |
+| H3 | Concrete 0-, 1-, and 2-level supercompilation examples on real outputs. | H2, R1 |
+| H4 | A 2-groupoid localization at the pi1 level. | H2, H3, R1 |
+| H5 | A 1-truncated CwF/groupoid semantics for the certificate calculus. | H2, H4, R1 |
+| H6 | 2-transformers, 3-cell coherence, and a concrete higher-supercompilation example. | H2, H3, H4, R1 |
 
 ```json
 {
@@ -191,6 +192,27 @@ evidence.
       "commit": "Localize supercompilation observations"
     },
     {
+      "id": "R1",
+      "title": "Recursive residual-program calling protocol",
+      "outcome": "A residual-program protocol with named definitions, calls with arguments, return, and folding as a recursive call to an ancestor; a step/observation semantics with an explicit guardedness or decrease condition, a certificate that a call unfolds to its body, and a concrete instance built on the existing reverse worker.",
+      "dependsOn": [],
+      "ownedPaths": [
+        "Transport/ResidualProtocol.lean",
+        "docs/residual-protocol.md"
+      ],
+      "profile": "Assurance",
+      "workflow": "lean-proof",
+      "branch": "wi/r1-residual-protocol",
+      "evidence": [
+        "kernel-checked residual program/call/fold data",
+        "call/return or unfolding semantics",
+        "guardedness or decrease condition and certificate",
+        "concrete recursive reverse instance",
+        "nix develop -c lake build succeeds with no sorry or axiom"
+      ],
+      "commit": "Add a recursive residual-program protocol"
+    },
+    {
       "id": "H2",
       "title": "1-transformers and certificate calculus",
       "outcome": "A kernel-checked 2-category presentation with 1-transformers (drive, generalise, fold, compute), 2-cell certificates against reduction paths, vertical/horizontal composition, identities, and the coherence obligations stated as explicit fields or laws; no higher supercompilation and no full HoTT model.",
@@ -215,7 +237,8 @@ evidence.
       "title": "Concrete 0-, 1-, and 2-level supercompilation examples",
       "outcome": "Concrete examples on real outputs: a 0-level residual/output configuration, a 1-level transformer with its certificate, and a 2-level coherence cell between two transformer derivations, each kernel-checked and non-vacuous.",
       "dependsOn": [
-        "H2"
+        "H2",
+        "R1"
       ],
       "ownedPaths": [
         "Transport/SCExamples.lean",
@@ -239,7 +262,8 @@ evidence.
       "outcome": "A 2-groupoid presentation of reduction and supercompilation transformations, with certificates inverted, and a kernel-checked localization statement at the pi1 level; explicitly not the full infinity-groupoid model.",
       "dependsOn": [
         "H2",
-        "H3"
+        "H3",
+        "R1"
       ],
       "ownedPaths": [
         "Transport/SCLocalization2.lean",
@@ -262,7 +286,8 @@ evidence.
       "outcome": "A CwF/groupoid semantics for the certificate calculus, with identity, transport, interpretation, and soundness; a 1-truncated model, with the full infinity-groupoid/Cubical model explicitly out of scope.",
       "dependsOn": [
         "H2",
-        "H4"
+        "H4",
+        "R1"
       ],
       "ownedPaths": [
         "Transport/SCModel.lean",
@@ -286,7 +311,8 @@ evidence.
       "dependsOn": [
         "H2",
         "H3",
-        "H4"
+        "H4",
+        "R1"
       ],
       "ownedPaths": [
         "Transport/SCTransform2.lean",
