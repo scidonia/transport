@@ -9,6 +9,13 @@ repository formalises is what it means for that residual program to have the
 source type, and what has to be proved for the replacement to be sound.
 
 The single typing core is [docs/single-core.md](docs/single-core.md).  The general theorem is [docs/general-transport.md](docs/general-transport.md).
+
+`Transport.Mltt.HasType` is the only typing judgment.  The former
+`HasTypeDep` inductive has been removed; the surviving `HasTypeDep`-named
+modules, theorems, and extension judgments (`HasTypeDepFun`, `HasTypeDepConv`)
+are legacy names built over `HasType`, not a second judgment, and
+`rollDep`/`caseDep` are historical names for `HasType.roll` and `HasType.case`.
+
 The roll-convention decision is [docs/roll-convention.md](docs/roll-convention.md).
 The dependent-case blocker is [docs/dependent-case-blocker.md](docs/dependent-case-blocker.md).
 The problem statement is [docs/transport-mltt.md](docs/transport-mltt.md).  The
@@ -42,10 +49,10 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | --- | --- |
 | `Eq` `J` eliminator typechecks | `Transport.Mltt.J_has_type_proof` |
 | dependent case for constructor telescopes | `Transport.Mltt.HasType.case` |
-| dependent case with a constructor parameter | `Transport.Mltt.Dependent.unit_caseDep` |
+| dependent case with a constructor parameter | `Transport.Mltt.Dependent.unit_caseDep` (legacy name) |
 | branch telescope abstraction for dependent case | `branchPi`, `branchLam` |
 | result-index substitution in dependent constructors | `Transport.Mltt.HasType.roll` |
-| dependent case with a dependent motive | `Transport.Mltt.Dependent.Motive.unit_caseDep_motive` |
+| dependent case with a dependent motive | `Transport.Mltt.Dependent.Motive.unit_caseDep_motive` (legacy name) |
 | labelled reverse fold with a step-indexed bisimulation | `Transport.Certified.FoldCert`, `reverseFold`, `residual_sound` |
 | independent residual label and source/residual bisimulation | `Transport.Certified.ResidualFoldCert`, `R_bisim`, `residual_run` |
 | accumulator generalisation certificate | `Transport.Certified.GenCert`, `algorithmicGen`, `genCert_instance` |
@@ -106,8 +113,8 @@ nix develop .#cubical -c bash -c 'cd cubical && agda --cubical --guardedness Uni
 | dependent step relation with iota and beta | `StepDep.iota`, `StepDep.beta`, `stepDep_beta_hasType` |
 | dependent contextual step closure | `StepDepCtx`, `StepDepStar`, `StepDepConv` |
 | dependent conversion congruence | `StepDepConv.pi`/`lam`/`app`/`fix`/`ind`/`roll`/`case`, `StepDepConvList`, `StepDepConv.subst0` |
-| typing up to dependent conversion | `HasTypeDepConv`, `betaDepConv_preserves_hasType` |
-| iota typing up to conversion | `stepDep_iota_hasTypeConv`, `HasTypeDepFun.toDep` |
+| typing up to dependent conversion | `HasTypeDepConv`, `betaDepConv_preserves_hasType` (legacy names) |
+| iota typing up to conversion | `stepDep_iota_hasTypeConv`, `HasTypeDepFun.toDep` (legacy names) |
 | typed contextual application argument | `appArg_hasTypeConv` (conditional on the rewritten argument typing) |
 | typed function-step application | `appFun_hasType` (exact premises; conversion-aware app is unsound) |
 | well-typed contextual subrelation | `StepDepTyped`, `erase`, `subject_reduction` (endpoint-typed filter) |

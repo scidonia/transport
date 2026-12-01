@@ -351,8 +351,9 @@ from the metatheory that is present.
 
 ## Full-core renaming and substitution
 
-The old indexed judgment and the dependent judgment now have general
-renaming/substitution theorems:
+The single core has general renaming and substitution theorems.  The
+`hasTypeDep_*` entries below are legacy theorem names whose statements are over
+`HasType`:
 
 | theorem | file |
 | --- | --- |
@@ -363,18 +364,19 @@ renaming/substitution theorems:
 | `branchPi_rename` / `branchTy_rename` | `BranchPiRename.lean` |
 | `branchPi_subst` / `branchTy_subst` | `BranchPiSubst.lean` |
 
-Both `HasType.case` and `HasTypeDep.caseDep` use the depth-aware branch
-telescope (`branchPi`, `branchLam`), for the old and dependent judgments
-respectively.  The general theorems therefore carry the signature conditions
+`HasType.case` uses the depth-aware branch telescope (`branchPi`,
+`branchLam`); the former `HasTypeDep.caseDep` used the same shape.  The general
+theorems therefore carry the signature conditions
 `WellFormedEnv`/`WellFormedSig`, `EnvIndexArity` (constructor result-index
 count), and `EnvBranchOrdered` (raw argument types may mention only data
 parameters and earlier constructor arguments), which is what lets
 `branchPi_rename` and `branchPi_subst` move through the telescope.
 `CtxMap.extend` supplies the context-morphism step under a binder.
 
-`HasType.roll` and `HasTypeDep.rollDep` now share the full-argument
-result-index convention; the two judgments remain separate, and unifying them
-plus adding conversion/subject reduction remain open.
+`HasType.roll` uses the full-argument result-index convention; the former
+`HasTypeDep.rollDep` used the same convention.  The former separate judgment
+has been removed, so conversion and subject reduction for the single core are
+what remain open.
 
 ## Head-step subject reduction
 
@@ -432,16 +434,17 @@ judgment and a signature-indexed step relation, as recorded in
 
 `Transport/Mltt/StepDep.lean` adds:
 
-- `HasTypeDepFun`, closing `HasTypeDep` under application;
+- `HasTypeDepFun`, closing `HasType` under application (legacy name);
 - `branchApplyDep_hasType`, the dependent branch-telescope application theorem;
 - `StepDep env`, a signature-indexed step relation carrying
   `lookupIndStrict`, `lookupCtor`, the full constructor argument length, and
   branch lookup;
 - `stepDep_iota_hasType`, subject reduction for the general constructor iota
-  in the full-argument (`rollDep`) convention;
+  in the full-argument (`roll`) convention;
 - `stepDep_iota_unit`, a non-vacuity witness at `Unit_sig`.
 
-A same-type iota theorem over the union `HasTypeDep` is false: the old
-`HasType.roll` and `rollDep` read constructor indices differently, and there is
-no conversion rule identifying the two case types.  The theorem is therefore
-stated only for the full-argument convention, with its typing premises explicit.
+A same-type iota theorem over `HasType` and `HasTypeDepFun` together is not
+available: `HasTypeDepFun` is an application closure over `HasType` with no
+conversion rule identifying a `HasType` typing with a `HasTypeDepFun`
+derivation.  The theorem is therefore stated over `HasTypeDepFun` in the
+full-argument convention, with its typing premises explicit.
