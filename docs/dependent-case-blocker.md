@@ -1,10 +1,12 @@
-# The `caseDep` renaming blocker
+# The former `caseDep` renaming blocker
 
 > **Current status: single core.** `HasTypeDep` has been removed; `HasType` is the only typing judgment.  References below to `HasTypeDep`, `rollDep`, or `caseDep` are historical or legacy theorem/inductive names.  See [single-core.md](single-core.md).
 
-`HasTypeDep` weakening/renaming is **false as stated** for non-nullary
-constructors.  The obstruction is the `caseDep` branch rule, not the motive
-context.
+For the former `HasTypeDep` judgment, weakening/renaming was **false as stated**
+for non-nullary constructors.  The obstruction was the `caseDep` branch rule,
+not the motive context.  The resolution was the depth-aware branch telescope
+now used by `HasType.case`; this note records the blocker and the design that
+replaced the relation.
 
 ## Counterexample shape
 
@@ -35,10 +37,10 @@ The refutation is machine-checked; no `sorry`, axioms beyond
 
 ## Root cause
 
-`HasTypeDep.caseDep` types the branch `br` **in `Γ`**, with type `branchTy`,
-which contains the constructor-telescope variables `branchVars` free.  A
-renaming of the case term renames branches with the *outer* `ρ`, while the
-branch typing is under the constructor telescope:
+The former `HasTypeDep.caseDep` typed the branch `br` **in `Γ`**, with type
+`branchTy`, which contains the constructor-telescope variables `branchVars`
+free.  A renaming of the case term renamed branches with the *outer* `ρ`,
+while the branch typing was under the constructor telescope:
 
 ```text
 ihbranch : HasTypeDep ... (rename (upRenN branchLen ρ) br) ...
@@ -61,8 +63,8 @@ goal     : HasTypeDep ... (rename ρ br) ...
    `Tm.rename` can rename branch `c` by its own depth.  This is the same
    telescope-context redesign noted in `docs/mltt-programme.md`.
 
-The old `HasType` general renaming (committed) is unaffected; the obstruction
-is only `HasTypeDep.caseDep` with non-nullary constructors.
+The `HasType` general renaming is unaffected; the obstruction was only the
+former `HasTypeDep.caseDep` with non-nullary constructors.
 
 
 ## Chosen design
@@ -77,10 +79,10 @@ branchLam I ctor params br =
   branchTys.foldr lam br
 ```
 
-`caseDep` types the branch at `branchPi`, not in `branchCtx`.  The branch is a
-lambda telescope, so the constructor-telescope variables are bound and
-`Tm.rename` uses `upRenN` automatically; no per-branch arity metadata is
-needed.
+The chosen rule types the branch at `branchPi`, not in `branchCtx`; it is now
+`HasType.case`.  The branch is a lambda telescope, so the
+constructor-telescope variables are bound and `Tm.rename` uses `upRenN`
+automatically; no per-branch arity metadata is needed.
 
 This replaces the false branch-context-only rule.
 

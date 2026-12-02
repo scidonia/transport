@@ -119,7 +119,8 @@ morphism instantiating the `J` telescope; case/scrutinee congruence needs a
 list-general motive-substitution conversion.
 
 Order: nullary iota, then the J-refl instance, then conversion-aware case
-congruence.  Do not claim general `HasTypeDep` subject reduction yet.
+congruence.  The former `HasTypeDep` carried no separate subject-reduction
+claim.
 
 
 ## Resolved: nullary case-iota

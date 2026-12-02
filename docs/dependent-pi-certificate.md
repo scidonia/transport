@@ -85,9 +85,9 @@ The general objects are `PiCert`, `FiberPiCert`, `FiberBisim`, and
 
 - `Transport/Closure.lean` has `Ty.arr` only; `identityLR` is the nondependent
   special case.
-- `Transport/Mltt/Dependent.lean` has `HasTypeDep` with `pi`, `Eq`, and
-  inductive families, but no conversion, reduction, or dependent logical
-  relation.
+- `Transport/Mltt/Dependent.lean` exercises the single `HasType` judgment
+  (with legacy names such as `unit_caseDep`) on `pi`, `Eq`, and inductive
+  families, but there is no dependent logical relation.
 - `Transport/ActionRel.lean` uses a **fixed** result relation
   `rel : S -> R -> Prop`; it cannot encode a Pi certificate, whose relation is
   a family over the argument relation.

@@ -33,18 +33,19 @@ full argument-length condition.
 HasType env Γ br (branchPi ...)
 ```
 
-holds.  `HasTypeDep.caseDep` gives the branch at `branchPi` in `HasTypeDep`,
-and `HasType.case` now gives the same branch shape in the old judgment.
-`HasTypeDep` now carries its own `lam` and `app` rules and does not embed
-`HasType`; `branchApplyDep_hasType` types `applyMany` over it, so the
-old-judgment `branchApply_hasType` is no longer the only ingredient.  See
-`docs/formalization.md` for the current boundary.
+holds.  `HasType.case` types the branch at `branchPi`.  The legacy
+`HasTypeDepFun` adds application closure over `HasType`, and
+`branchApplyDep_hasType` types `applyMany` over it, so `branchApply_hasType`
+is not the only ingredient.  See `docs/formalization.md` for the current
+boundary.
 
 ## Next order
 
-1. Add/choose the `HasTypeDep` function application judgement.  Done: `app`
-   and `lam` are `HasTypeDep` constructors.
-2. Prove `branchApply_HasTypeDep`.  Done: `branchApplyDep_hasType`.
+1. Add the function application closure.  Done: `HasTypeDepFun.ofDep` and
+   `HasTypeDepFun.app` close `HasType` under a typed application (legacy
+   name).
+2. Prove `branchApply_HasTypeDep`.  Done: `branchApplyDep_hasType`, over
+   `HasTypeDepFun`.
 3. Define `StepDep env` with the general iota rule.  Done:
    `Transport/Mltt/StepDep.lean`.
 4. Prove subject reduction up to conversion for that rule.
@@ -53,22 +54,20 @@ Adding the iota rule to `StepConv` now would be untypable and misleading.
 
 ## Full-convention restriction
 
-A same-type iota theorem over an arbitrary `HasTypeDep` derivation is not
-immediate: the old `HasType` and the dependent rules coexist as separate
-relations, and the dependent core has its own `var`/`sort`/`pi`/`lam`/`app`
-rules.  `HasType.roll` and `rollDep` now share the full-argument result-index
-convention, so a roll is typed consistently across both.  The two relations
-also share the `case` branch shape now: both type the branch at the
-`Π`-telescope `branchPi`.  `HasTypeDepFun` has no conversion rule identifying
-an old-judgment typing with a `HasTypeDepFun` derivation, so iota over the
-union judgment is still not stated.
+A same-type iota theorem over an arbitrary `HasType` derivation is not
+immediate.  `HasTypeDepFun` is only an application closure over `HasType`,
+with no conversion rule identifying a `HasType` typing with a
+`HasTypeDepFun` derivation, so iota over the union of the two is still not
+stated.  `HasType.roll` and `HasType.case` already use the full-argument
+result-index convention and the `branchPi` branch shape, so there is no
+second convention to reconcile.
 
 The corrected target is the full-argument convention only:
 
 ```text
 HasTypeDepFun env Γ br (branchPi …)
 + constructor-argument typings
-+ the rollDep scrutinee typing
++ the HasType.roll scrutinee typing
 --------------------------------
 HasTypeDepFun env Γ (applyMany br (args.drop P))
   (substMany args.reverse (branchTy …))

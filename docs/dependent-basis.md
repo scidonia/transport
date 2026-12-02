@@ -13,8 +13,9 @@ development has, and the order in which the missing layers are built.
 > `hasType_subst_general`) and their dependent counterparts are now proved;
 > `docs/formalization.md` and `docs/mltt-programme.md` record the current
 > boundary.  In particular the old `HasType.case` now types branches at the
-> dependent `branchPi` telescope, shared with `HasTypeDep.caseDep`, so the
-> nullary restriction described in section 4 no longer exists.
+> dependent `branchPi` telescope, shared with the former
+> `HasTypeDep.caseDep`, so the nullary restriction described in section 4 no
+> longer exists.
 
 ## 1. The gap in the indexed core
 
@@ -90,13 +91,13 @@ typing rule, not only by missing lemmas.
 1. The original `HasType.case` checked each branch at an instance of the
    motive, so it could only eliminate constructors without arguments.  The case
    rule now types every branch at the `Π`-telescope `branchPi` over the
-   constructor's argument telescope, shared with `HasTypeDep.caseDep`: the
-   branch is checked in the original context `Γ`, and its result is the motive
-   at the constructor's result indices and the `roll` term.
-   `Transport/Mltt/Dependent.lean` keeps the separate relation `HasTypeDep`,
-   whose own core rules (`rollDep`, `caseDep`) carry the dependent eliminators
-   without embedding the old judgment; the old `HasType` keeps its existing
-   proofs and now has the same dependent `case` rule.  `unit_caseDep` is a
+   constructor's argument telescope, shared with the former
+   `HasTypeDep.caseDep`: the branch is checked in the original context `Γ`,
+   and its result is the motive at the constructor's result indices and the
+   `roll` term.  `Transport/Mltt/Dependent.lean` no longer carries a separate
+   relation: the dependent `case` rule is `HasType.case` and the dependent
+   `roll` rule is `HasType.roll`, and `unit_caseDep` is a legacy theorem name
+   over that judgment.  It is a
    concrete derivation: a one-constructor family with a type parameter, a
    branch telescope `[A : sort 1]`, and the constant motive `sort 1`.
 
@@ -104,9 +105,10 @@ typing rule, not only by missing lemmas.
    compute the result indices with `substParams params`, which substitutes only
    the data parameters.  A constructor index depending on a constructor
    argument (for example `cons n a v : Vec A (suc n)`) was therefore left
-   uninstantiated.  The old judgment now matches `HasTypeDep.rollDep` and
-   substitutes the full argument list with `substMany args`, and `branchTy`
-   substitutes the branch arguments into the constructor indices.
+   uninstantiated.  The old judgment now uses the same full-argument convention
+   as the former `HasTypeDep.rollDep` and substitutes the full argument list
+   with `substMany args`, and `branchTy` substitutes the branch arguments into
+   the constructor indices.
    `unit_caseDep_motive` exercises the result: `P : Unit -> Type`,
    `p (A) : P (Unit.c A)`, motive `P scrut`, branch `p A`.  It is stated
    conditionally on the environment gate, the scrutinee, and the motive
@@ -122,11 +124,14 @@ typing rule, not only by missing lemmas.
 
 The next stage is therefore:
 
-1. ~~add a dependent `case` rule~~ — done in `Transport/Mltt/Dependent.lean`
-   as `HasTypeDep.caseDep`, separate from the old `HasType`;
-2. define a well-scoped telescope context and prove weakening and
-   substitution for `HasTypeDep`;
-3. then relate `HasTypeDep` to the old judgment and return to B4.
+1. ~~add a dependent `case` rule~~ — done: the rule is `HasType.case`, over
+   the branch telescope in `Transport/Mltt/Core.lean`;
+2. ~~prove weakening and substitution for the dependent judgment~~ — done:
+   the general theorems are `hasType_rename_general` and
+   `hasType_subst_general`, and the legacy-named `hasTypeDep_rename_general`
+   and `hasTypeDep_subst_general` state the same results over `HasType`;
+3. the former separate relation was folded into `HasType`, so the B4
+   obligations are stated once, over `HasType`.
 
 The checked B1--B3 layer remains useful: it supplies the scope predicate
 and the `substMany` commutation the new case rule needs.
@@ -154,9 +159,9 @@ that the dependent case types a constant and a dependent motive through the
 constructor telescope.  They do not say that weakening holds for an arbitrary
 well-formed environment, that conversion is stable, or that a supercompiler
 exists.
-The dependent case relation `HasTypeDep.caseDep` is a rule, not a weakening
-theorem: its metatheory is still open.  Those statements are stages B4--B11
-above, and each needs its own proof.
+`HasType.case` is a typing rule, not a weakening theorem; the general renaming
+and substitution results are recorded in `docs/formalization.md`.  The
+remaining statements are the later stages above, and each needs its own proof.
 
 ## 6. Why this order
 
@@ -181,14 +186,14 @@ dependent instances await B4--B7.  The Cubical Agda development supplies the
 univalent/type-level packing used by the HoTT interpretation; it is not a
 replacement for the object-theory metatheory.
 
-The dependent case rule is now present.  The next concrete milestone is
-weakening and substitution for `HasTypeDep`, using the telescope branch
-context; B4 follows once that relation is related back to the old judgment.
+The dependent case rule is `HasType.case`.  General weakening and substitution
+for the single judgment are proved (`hasType_weaken_general`,
+`hasType_subst_general`), so B4 is no longer blocked on a second relation.
 
 ### Uniform signature convention
 
-`Transport/Mltt/Conventions.lean` starts the signature layer for
-`HasTypeDep`:
+`Transport/Mltt/Conventions.lean` starts the signature layer for the single
+`HasType` judgment:
 
 * `WellFormedSigFull` scopes constructor result indices by the **full**
   argument list, unlike the original `WellFormedSig`;
@@ -198,11 +203,11 @@ context; B4 follows once that relation is related back to the old judgment.
   `eqDep_wellFormed` are checked;
 * `strictlyPositive` is checked for `NatDep`, `VecDep`, `FinDep`, and
   `EqDep`, with the corresponding `lookupIndStrict` gates;
-* a typed constructor through `rollDep` is the next step;
+* a typed constructor through `HasType.roll` is the next step;
 * the original `Eq_sig` remains for the old `HasType` proofs.
 
 The convention is: data parameters and indices are telescopes in binding
 order; constructor argument types, recursive index arguments, and constructor
-result indices are all scoped by the full argument list; `rollDep` and
+result indices are all scoped by the full argument list; `HasType.roll` and
 `branchTy` substitute that full list.  The old `substParams` convention is not
-mixed into this relation.
+mixed into this judgment.

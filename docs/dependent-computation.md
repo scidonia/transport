@@ -15,16 +15,16 @@
   substitution stable: `StepDepConv.subst0`.
 - `stepDep_beta_hasType`, `betaDepConv_preserves_hasType`.
 - `stepDep_iota_hasType`, `stepDep_iota_hasTypeConv`.
-- `HasTypeDepFun.toDep`.
-- `HasTypeDepConv`: typing up to `StepDepConv` on the type, with the
-  conversion-aware `case` rule (`HasTypeDepConv.case`).
+- `HasTypeDepFun.toDep` (legacy name).
+- `HasTypeDepConv` (legacy name): typing up to `StepDepConv` on the type, with
+  the conversion-aware `case` rule (`HasTypeDepConv.case`).
 - `substMany_cons_shift`, `substMany_cons_conv`: the substitution transport
   that splits a cons argument list at its head.
 - `caseScrut_hasTypeConv`: a contextual scrutinee step is typed when the
   rewritten scrutinee keeps the same `ind I args` instance.
 
 The primitive rules (beta and iota) are typed. The iota theorem keeps its
-`hargs` premise: `HasTypeDep.caseDep` does not contain the branch-telescope
+`hargs` premise: `HasType.case` does not contain the branch-telescope
 argument typings.
 
 ## Conversion congruence, and what remains
@@ -68,5 +68,5 @@ open.
   judgment.
 
 Only after that can contextual subject reduction and typing up to conversion
-be stated without hidden premises.  Progress, SN, confluence, and the
-old/dependent judgment merge are outside this layer.
+be stated without hidden premises.  Progress, SN, and confluence are outside
+this layer.

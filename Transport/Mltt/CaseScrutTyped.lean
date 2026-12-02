@@ -1,4 +1,5 @@
 import Transport.Mltt.HasTypeDepConv
+import Transport.Mltt.CaseScrutIndexed
 
 set_option linter.deprecated false
 
@@ -26,7 +27,9 @@ the source one up to the scrutinee conversion, so the typing is transported.
 Incidentally, the source result type is
 `substMany ([s] ++ (args.drop sig.params.length).reverse) C`, and the target
 instance differs only at the scrutinee's position in that list.  Index-changing
-case preservation is not claimed, and no iota or `J` soundness enters.
+case typing is in `Transport.Mltt.CaseScrutIndexed`: it is a typing statement
+for `HasTypeDepConv`, not subject reduction for `StepDepTyped`, and no iota or
+`J` soundness enters either file.
 -/
 
 namespace Transport.Mltt.Dependent

@@ -16,15 +16,16 @@ is not a proof.
 ```
 
 so constructor result indices are substituted by the **full argument list**.
-`HasTypeDep.rollDep` (`Transport/Mltt/Dependent.lean`) concludes at the same
-expression, matching `WellFormedSigFull`.  The two rules now agree on the
-result type of one and the same `roll`, and the old embedding into
-`HasTypeDep` is type-preserving at the result index.
+The former `HasTypeDep.rollDep` concluded at the same expression, matching
+`WellFormedSigFull`.  Before the judgment was removed the two rules agreed on
+the result type of one and the same `roll`, and the old embedding was
+type-preserving at the result index.
 
-`HasType.case` and `HasTypeDep.caseDep` type each branch at the
-`Π`-telescope `branchPi` over the constructor's argument telescope.  For a
-nullary constructor the telescope is empty and the branch type reduces to the
-motive instantiated at the `roll` term and the constructor result indices:
+`HasType.case` types each branch at the
+`Π`-telescope `branchPi` over the constructor's argument telescope (the former
+`HasTypeDep.caseDep` did the same).  For a nullary constructor the telescope is
+empty and the branch type reduces to the motive instantiated at the `roll` term
+and the constructor result indices:
 
 ```text
 substMany
